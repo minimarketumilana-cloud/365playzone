@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solitaire – 365PlayZone</title>
+<meta name="description" content="Solitaire (Klondike) zdarma v prohlížeči. Přetahujte karty, nebo na ně klepněte pro rychlý přesun.">
+<meta name="theme-color" content="#161a22">
+<style>
+:root{--ink:#161a22;--felt:#1f4d42;--card:#fffdf9;--line:#d9d5c9;--red:#b42318;--muted:#5d6470;--cw:64px;--ch:91px;--gap:8px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--felt);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hidden{display:none !important}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:12px 20px}
+.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar a.back:hover{color:var(--ink)}
+.bar .title{font-weight:700;font-size:1.05rem}
+.lang{display:flex;gap:14px}
+.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+
+main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 12px 28px}
+.info{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:rgba(255,255,255,.75)}
+.info b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+
+.table{width:min(96vw,760px);user-select:none;-webkit-user-select:none}
+.grid7{display:grid;grid-template-columns:repeat(7,var(--cw));column-gap:var(--gap);justify-content:center}
+.top{margin-bottom:16px}
+.slot{position:relative;height:var(--ch);border-radius:calc(var(--cw)*.07);outline:1px solid rgba(251,250,246,.2);outline-offset:-1px}
+.slot.spacer{outline:0}
+.slot.stock .recycle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(251,250,246,.85);cursor:pointer;touch-action:none}
+.rc{width:calc(var(--cw)*.36);height:calc(var(--cw)*.36);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ph{position:absolute;left:50%;top:50%;width:calc(var(--cw)*.4);height:calc(var(--cw)*.4);transform:translate(-50%,-50%);color:rgba(251,250,246,.22);fill:currentColor;pointer-events:none}
+.col{position:relative;min-height:var(--ch);border-radius:calc(var(--cw)*.07)}
+.col:empty{outline:1px solid rgba(251,250,246,.2);outline-offset:-1px}
+.tableau{align-items:start}
+
+.card{position:absolute;left:0;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.07);background:var(--card);border:1px solid #cdc7b6;box-shadow:0 1px 2px rgba(0,0,0,.25);color:var(--ink);line-height:1;cursor:grab;touch-action:none}
+.card.red{color:var(--red)}
+.card.down{cursor:pointer;background:#1b3a5c;border-color:#132b45}
+.card.down::before{content:"";position:absolute;inset:calc(var(--cw)*.07);border:1px solid rgba(251,250,246,.28);border-radius:calc(var(--cw)*.04);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M5 .5 9.5 5 5 9.5.5 5z' fill='none' stroke='%23fbfaf6' stroke-opacity='.2' stroke-width='.8'/%3E%3C/svg%3E")}
+.card .tl,.card .br{position:absolute;display:flex;align-items:center;gap:calc(var(--cw)*.03);padding:calc(var(--cw)*.05) calc(var(--cw)*.07);font-size:calc(var(--cw)*.2);font-weight:700;white-space:nowrap}
+.card .tl{top:0;left:0}
+.card .br{bottom:0;right:0;transform:rotate(180deg)}
+.card .ix{display:block;width:calc(var(--cw)*.15);height:calc(var(--cw)*.15);fill:currentColor}
+.card .pp{position:absolute;width:calc(var(--cw)*.18);height:calc(var(--cw)*.18);transform:translate(-50%,-50%)}
+.card .pp.inv{transform:translate(-50%,-50%) rotate(180deg)}
+.card .pp.big{width:calc(var(--cw)*.46);height:calc(var(--cw)*.46)}
+.card .pp svg{display:block;width:100%;height:100%;fill:currentColor}
+.card .face{position:absolute;left:21%;right:21%;top:24%;bottom:24%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--cw)*.04);border:1px solid currentColor;border-radius:calc(var(--cw)*.05);background:#fbf2ef}
+.card.blk .face{background:#f0f2f5}
+.card .face::before{content:"";position:absolute;inset:calc(var(--cw)*.035);border:1px solid currentColor;border-radius:calc(var(--cw)*.03);opacity:.35}
+.card .kl{font-family:Georgia,"Times New Roman",serif;font-size:calc(var(--cw)*.5);font-weight:400;line-height:1}
+.card .fs{display:block;width:calc(var(--cw)*.2);height:calc(var(--cw)*.2);fill:currentColor}
+.card[data-hidden="1"]{visibility:hidden}
+
+.ghost{position:fixed;left:0;top:0;width:var(--cw);pointer-events:none;z-index:60}
+.ghost .card{cursor:grabbing;box-shadow:0 8px 16px rgba(0,0,0,.3)}
+
+.status{margin:0;min-height:1.5em;font-size:.95rem;color:rgba(255,255,255,.9);text-align:center}
+.banner{margin:0;font-size:1.05rem;font-weight:700;text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.row button,.btn{font-weight:600;font-size:.95rem;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.row button:hover,.btn:hover{border-color:#fff}
+.row button:disabled{opacity:.4;cursor:default;border-color:rgba(255,255,255,.4)}
+.help{margin:0;max-width:480px;text-align:center;color:rgba(255,255,255,.75);font-size:.9rem}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s-S" viewBox="0 0 24 24"><path d="M12 2C12 2 4 8.2 4 13.4C4 15.8 5.9 17.4 8 17.4C9.3 17.4 10.5 16.8 11.2 15.9C11.1 17.1 10.5 18.6 9 20.2H15C13.5 18.6 12.9 17.1 12.8 15.9C13.5 16.8 14.7 17.4 16 17.4C18.1 17.4 20 15.8 20 13.4C20 8.2 12 2 12 2Z"/></symbol>
+  <symbol id="s-H" viewBox="0 0 24 24"><path d="M12 21C12 21 3 14.6 3 8.7C3 5.6 5.4 3.3 8.3 3.3C9.9 3.3 11.3 4.1 12 5.3C12.7 4.1 14.1 3.3 15.7 3.3C18.6 3.3 21 5.6 21 8.7C21 14.6 12 21 12 21Z"/></symbol>
+  <symbol id="s-D" viewBox="0 0 24 24"><path d="M12 2.5L20 12L12 21.5L4 12Z" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></symbol>
+  <symbol id="s-C" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.4"/><circle cx="7.4" cy="13.6" r="4.4"/><circle cx="16.6" cy="13.6" r="4.4"/><path d="M10.6 12.8H13.4L15.8 21H8.2Z"/></symbol>
+</svg>
+<header class="bar">
+  <a class="back" href="../index.html" data-i18n="back">← Všechny hry</a>
+  <span class="title" data-i18n="name">Solitaire</span>
+  <div class="lang" role="group" data-i18n-aria="langName" aria-label="Jazyk">
+    <button type="button" data-lang="cs" title="Čeština">CZ</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+    <button type="button" data-lang="vi" title="Tiếng Việt">VI</button>
+  </div>
+</header>
+
+<main>
+  <div class="info">
+    <span><span data-i18n="moves">Tahy</span> <b id="moves">0</b></span>
+    <span><span data-i18n="timeLabel">Čas</span> <b id="time">0:00</b></span>
+  </div>
+
+  <div id="table" class="table">
+    <div class="grid7 top">
+      <div id="stock" class="slot stock"></div>
+      <div id="waste" class="slot waste"></div>
+      <div class="slot spacer" aria-hidden="true"></div>
+      <div id="f0" class="slot found" data-drop="found:0"></div>
+      <div id="f1" class="slot found" data-drop="found:1"></div>
+      <div id="f2" class="slot found" data-drop="found:2"></div>
+      <div id="f3" class="slot found" data-drop="found:3"></div>
+    </div>
+    <div class="grid7 tableau">
+      <div id="c0" class="col" data-drop="tab:0"></div>
+      <div id="c1" class="col" data-drop="tab:1"></div>
+      <div id="c2" class="col" data-drop="tab:2"></div>
+      <div id="c3" class="col" data-drop="tab:3"></div>
+      <div id="c4" class="col" data-drop="tab:4"></div>
+      <div id="c5" class="col" data-drop="tab:5"></div>
+      <div id="c6" class="col" data-drop="tab:6"></div>
+    </div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="banner hidden" id="banner" role="status" aria-live="polite"></p>
+  <div class="row">
+    <button type="button" id="btn-undo" data-i18n="undo">Zpět</button>
+    <button type="button" id="btn-new" data-i18n="newGame">Nová hra</button>
+    <a class="btn" href="solitaire.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
+  </div>
+  <p class="help" data-i18n="help">Kartu přetáhněte na místo, nebo na ni klepněte a karta se sama přesune tam, kam může. Kliknutím na zavřený balíček otočíte kartu.</p>
+</main>
+
+<script>
+(() => {
+  const I18N = {
+    cs: {
+      pageTitle: 'Solitaire – 365PlayZone',
+      metaDesc: 'Solitaire (Klondike) zdarma v prohlížeči. Přetahujte karty, nebo na ně klepněte pro rychlý přesun.',
+      langName: 'Jazyk',
+      back: '← Všechny hry',
+      name: 'Solitaire',
+      moves: 'Tahy',
+      timeLabel: 'Čas',
+      undo: 'Zpět',
+      newGame: 'Nová hra',
+      downloadBtn: 'Stáhnout',
+      downloadTitle: 'Uložit hru do počítače pro hraní offline',
+      help: 'Kartu přetáhněte na místo, nebo na ni klepněte a karta se sama přesune tam, kam může. Kliknutím na zavřený balíček otočíte kartu.',
+      noMove: 'Tuto kartu sem nelze položit.',
+      won: 'Hotovo!',
+      wonDetail: 'Vyhráli jste za {time} a {moves} tahů.'
+    },
+    en: {
+      pageTitle: 'Solitaire – 365PlayZone',
+      metaDesc: 'Free Klondike solitaire in your browser. Drag the cards, or tap them for a quick move.',
+      langName: 'Language',
+      back: '← All games',
+      name: 'Solitaire',
+      moves: 'Moves',
+      timeLabel: 'Time',
+      undo: 'Undo',
+      newGame: 'New game',
+      downloadBtn: 'Download',
+      downloadTitle: 'Save the game to your computer to play offline',
+      help: 'Drag a card to where it goes, or tap it and it moves to the best spot. Tap the face-down pile to turn a card.',
+      noMove: 'This card can’t go there.',
+      won: 'Solved!',
+      wonDetail: 'You finished in {time} and {moves} moves.'
+    },
+    vi: {
+      pageTitle: 'Solitaire – 365PlayZone',
+      metaDesc: 'Solitaire Klondike miễn phí trên trình duyệt. Kéo thả lá bài hoặc chạm để di chuyển nhanh.',
+      langName: 'Ngôn ngữ',
+      back: '← Tất cả trò chơi',
+      name: 'Solitaire',
+      moves: 'Nước đi',
+      timeLabel: 'Thời gian',
+      undo: 'Hoàn tác',
+      newGame: 'Ván mới',
+      downloadBtn: 'Tải xuống',
+      downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
+      help: 'Kéo lá bài đến vị trí mong muốn, hoặc chạm vào lá bài để nó tự chuyển đến vị trí phù hợp. Chạm vào cọc bài úp để lật bài.',
+      noMove: 'Lá bài không thể đặt vào đó.',
+      won: 'Hoàn thành!',
+      wonDetail: 'Bạn hoàn thành sau {time} với {moves} nước đi.'
+    }
+  };
+
+  const LANGS = ['cs', 'en', 'vi'];
+  const STATE_KEY = 'pz-solitaire-state';
+  const SUITS = ['S', 'H', 'D', 'C'];
+  const FI = { S: 0, H: 1, D: 2, C: 3 };
+  const RANK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const isRed = s => s === 'H' || s === 'D';
+
+  // značka z definic v záhlaví stránky (stejný tvar na všech zařízeních)
+  const use = (s, cls) => '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true"><use href="#s-' + s + '"/></svg>';
+  // čísla 2–10: poloha značek v procentech šířky (x) a výšky (y) karty; značky pod středem se otáčejí
+  const LX = 29, CX = 50, RX = 71, Y1 = 27, Y2 = 42.3, Y3 = 57.7, Y4 = 73;
+  const PIPS = {
+    2: [[CX, Y1], [CX, Y4]],
+    3: [[CX, Y1], [CX, 50], [CX, Y4]],
+    4: [[LX, Y1], [RX, Y1], [LX, Y4], [RX, Y4]],
+    5: [[LX, Y1], [RX, Y1], [CX, 50], [LX, Y4], [RX, Y4]],
+    6: [[LX, Y1], [RX, Y1], [LX, 50], [RX, 50], [LX, Y4], [RX, Y4]],
+    7: [[LX, Y1], [RX, Y1], [CX, 38.5], [LX, 50], [RX, 50], [LX, Y4], [RX, Y4]],
+    8: [[LX, Y1], [RX, Y1], [CX, 38.5], [LX, 50], [RX, 50], [CX, 61.5], [LX, Y4], [RX, Y4]],
+    9: [[LX, Y1], [RX, Y1], [LX, Y2], [RX, Y2], [CX, 50], [LX, Y3], [RX, Y3], [LX, Y4], [RX, Y4]],
+    10: [[LX, Y1], [RX, Y1], [CX, 34.7], [LX, Y2], [RX, Y2], [LX, Y3], [RX, Y3], [CX, 65.3], [LX, Y4], [RX, Y4]]
+  };
+
+  function pickLang() {
+    let saved = null;
+    try { saved = localStorage.getItem('pz-lang'); } catch (e) {}
+    if (LANGS.includes(saved)) return saved;
+    for (const l of (navigator.languages || [navigator.language])) {
+      const code = String(l || '').slice(0, 2).toLowerCase();
+      if (LANGS.includes(code)) return code;
+    }
+    return 'en';
+  }
+
+  let lang = pickLang();
+  const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : ''));
+  const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const $ = id => document.getElementById(id);
+
+  const table = $('table');
+  const banner = $('banner');
+  let st = null;          // {stock, waste, found, tab, moves, elapsed, won, history}
+  let OFF_UP = 20, OFF_DOWN = 9, CH = 91, CW = 64;
+
+  function notice(msg) { $('status').textContent = msg || ''; }
+
+  // ---------- rozměry (karty se škálují podle šířky) ----------
+  function layout() {
+    const w = table.clientWidth || 360;
+    const gap = Math.max(4, Math.min(12, Math.round(w * 0.012)));
+    const cw = Math.max(38, Math.min(108, Math.floor((w - gap * 6) / 7)));
+    CW = cw;
+    CH = Math.round(cw * 1.42);
+    OFF_UP = Math.round(cw * 0.3);
+    OFF_DOWN = Math.max(6, Math.round(cw * 0.13));
+    const s = document.documentElement.style;
+    s.setProperty('--cw', cw + 'px');
+    s.setProperty('--ch', CH + 'px');
+    s.setProperty('--gap', gap + 'px');
+  }
+
+  // ---------- stav a ukládání ----------
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function newDeal() {
+    const deck = [];
+    for (const s of SUITS) for (let r = 1; r <= 13; r++) deck.push({ s, r, up: false });
+    shuffle(deck);
+    const tab = Array.from({ length: 7 }, () => []);
+    let k = 0;
+    for (let c = 0; c < 7; c++) {
+      for (let j = 0; j <= c; j++) {
+        const card = deck[k++];
+        card.up = j === c;
+        tab[c].push(card);
+      }
+    }
+    st = { stock: deck.slice(k), waste: [], found: [[], [], [], []], tab, moves: 0, elapsed: 0, won: false, history: [] };
+    save();
+    notice('');
+    render();
+  }
+
+  function save() {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STATE_KEY));
+      if (s && Array.isArray(s.tab) && Array.isArray(s.stock) && Array.isArray(s.found)) { st = s; return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  function snap() {
+    st.history.push(JSON.stringify({ stock: st.stock, waste: st.waste, found: st.found, tab: st.tab, moves: st.moves }));
+    if (st.history.length > 200) st.history.shift();
+  }
+
+  function undo() {
+    if (!st || st.won || !st.history.length) return;
+    Object.assign(st, JSON.parse(st.history.pop()));
+    notice('');
+    save();
+    render();
+  }
+
+  // ---------- pravidla ----------
+  // odkaz na zdroj: {type:'tab', col, idx} | {type:'waste'} | {type:'found', f} | {type:'stock'}
+  function parseRef(s) {
+    if (!s) return null;
+    const p = s.split(':');
+    if (p[0] === 'tab') return { type: 'tab', col: Number(p[1]), idx: Number(p[2]) };
+    if (p[0] === 'found') return { type: 'found', f: Number(p[1]) };
+    if (p[0] === 'waste') return { type: 'waste' };
+    if (p[0] === 'stock') return { type: 'stock' };
+    return null;
+  }
+
+  function parseDrop(s) {
+    const p = s.split(':');
+    return p[0] === 'tab' ? { type: 'tab', col: Number(p[1]) } : { type: 'found', f: Number(p[1]) };
+  }
+
+  // karty, které by se přesunuly (bez odebrání ze hry)
+  function groupOf(src) {
+    if (src.type === 'tab') {
+      const pile = st.tab[src.col];
+      if (!pile || src.idx < 0 || src.idx >= pile.length) return null;
+      const g = pile.slice(src.idx);
+      return g.every(c => c.up) ? g : null;
+    }
+    if (src.type === 'waste') return st.waste.length ? [st.waste[st.waste.length - 1]] : null;
+    if (src.type === 'found') {
+      const pile = st.found[src.f];
+      return pile.length ? [pile[pile.length - 1]] : null;
+    }
+    return null;
+  }
+
+  function canPlace(group, dst) {
+    if (!group || !group.length) return false;
+    const first = group[0];
+    if (dst.type === 'found') {
+      if (group.length !== 1 || FI[first.s] !== dst.f) return false;
+      const pile = st.found[dst.f];
+      return pile.length ? first.r === pile[pile.length - 1].r + 1 : first.r === 1;
+    }
+    const pile = st.tab[dst.col];
+    if (!pile.length) return first.r === 13;
+    const top = pile[pile.length - 1];
+    return top.up && isRed(top.s) !== isRed(first.s) && top.r === first.r + 1;
+  }
+
+  function takeGroup(src) {
+    if (src.type === 'tab') return st.tab[src.col].splice(src.idx);
+    if (src.type === 'waste') return [st.waste.pop()];
+    return [st.found[src.f].pop()];
+  }
+
+  function flipTop(src) {
+    if (src.type !== 'tab') return;
+    const pile = st.tab[src.col];
+    if (pile.length && !pile[pile.length - 1].up) pile[pile.length - 1].up = true;
+  }
+
+  // přesun, pokud je platný; vrací true při úspěchu
+  function apply(src, dst) {
+    if (st.won) return false;
+    if (src.type === 'tab' && dst.type === 'tab' && src.col === dst.col) return false;
+    const group = groupOf(src);
+    if (!canPlace(group, dst)) return false;
+    snap();
+    takeGroup(src);
+    if (dst.type === 'found') st.found[dst.f].push(...group);
+    else st.tab[dst.col].push(...group);
+    flipTop(src);
+    st.moves++;
+    if (st.found.every(f => f.length === 13)) st.won = true;
+    save();
+    notice('');
+    return true;
+  }
+
+  function drawStock() {
+    if (!st || st.won) return;
+    if (st.stock.length) {
+      snap();
+      const c = st.stock.pop();
+      c.up = true;
+      st.waste.push(c);
+    } else if (st.waste.length) {
+      snap();
+      st.stock = st.waste.reverse().map(c => ({ s: c.s, r: c.r, up: false }));
+      st.waste = [];
+    } else {
+      return;
+    }
+    notice('');
+    save();
+    render();
+  }
+
+  // klepnutí: nejdřív na základnu, pak na první místo, kam karta sedí
+  function tap(src) {
+    if (src.type === 'stock') { drawStock(); return; }
+    const g = groupOf(src);
+    if (!g) return;
+    if (g.length === 1) {
+      for (let f = 0; f < 4; f++) {
+        if (apply(src, { type: 'found', f })) { render(); return; }
+      }
+    }
+    for (let c = 0; c < 7; c++) {
+      if (apply(src, { type: 'tab', col: c })) { render(); return; }
+    }
+    notice(t('noMove'));
+  }
+
+  // ---------- vykreslení ----------
+  function cardBody(r, s) {
+    if (r === 1) return '<span class="pp big" style="left:50%;top:50%">' + use(s) + '</span>';
+    if (r > 10) return '<span class="face"><span class="kl">' + RANK[r] + '</span>' + use(s, 'fs') + '</span>';
+    return PIPS[r].map(([x, y]) =>
+      '<span class="pp' + (y > 50 ? ' inv' : '') + '" style="left:' + x + '%;top:' + y + '%">' + use(s) + '</span>'
+    ).join('');
+  }
+
+  function makeCard(card) {
+    const el = document.createElement('div');
+    if (!card.up) {
+      el.className = 'card down';
+      return el;
+    }
+    el.className = 'card ' + (isRed(card.s) ? 'red' : 'blk');
+    const idx = '<b>' + RANK[card.r] + '</b>' + use(card.s, 'ix');
+    el.innerHTML =
+      '<span class="tl">' + idx + '</span>' +
+      cardBody(card.r, card.s) +
+      '<span class="br">' + idx + '</span>';
+    return el;
+  }
+
+  function render() {
+    if (!st) return;
+    layout();
+    const stockEl = $('stock'), wasteEl = $('waste');
+    stockEl.innerHTML = '';
+    wasteEl.innerHTML = '';
+    if (st.stock.length) {
+      const c = makeCard(st.stock[st.stock.length - 1]);
+      c.dataset.src = 'stock';
+      stockEl.appendChild(c);
+    } else {
+      const r = document.createElement('div');
+      r.className = 'recycle';
+      r.dataset.src = 'stock';
+      r.innerHTML = '<svg class="rc" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+      stockEl.appendChild(r);
+    }
+    if (st.waste.length) {
+      const c = makeCard(st.waste[st.waste.length - 1]);
+      c.dataset.src = 'waste';
+      wasteEl.appendChild(c);
+    }
+    for (let f = 0; f < 4; f++) {
+      const slot = $('f' + f);
+      slot.innerHTML = '';
+      const pile = st.found[f];
+      if (pile.length) {
+        const c = makeCard(pile[pile.length - 1]);
+        c.dataset.src = 'found:' + f;
+        slot.appendChild(c);
+      } else {
+        slot.innerHTML = use(SUITS[f], 'ph');
+      }
+    }
+    for (let c = 0; c < 7; c++) {
+      const colEl = $('c' + c);
+      colEl.innerHTML = '';
+      let y = 0;
+      st.tab[c].forEach((card, i) => {
+        const el = makeCard(card);
+        el.style.top = y + 'px';
+        if (card.up) el.dataset.src = 'tab:' + c + ':' + i;
+        colEl.appendChild(el);
+        y += card.up ? OFF_UP : OFF_DOWN;
+      });
+      colEl.style.height = (y + CH) + 'px';
+    }
+    $('moves').textContent = String(st.moves);
+    $('time').textContent = fmt(st.elapsed);
+    $('btn-undo').disabled = st.history.length === 0;
+    if (st.won) {
+      banner.classList.remove('hidden');
+      banner.textContent = t('won') + ' ' + fill(t('wonDetail'), { time: fmt(st.elapsed), moves: st.moves });
+    } else {
+      banner.classList.add('hidden');
+      banner.textContent = '';
+    }
+  }
+
+  // ---------- tažení myší i prstem ----------
+  let drag = null;   // {src, el, x0, y0, dx, dy, active}
+  let ghost = null;
+
+  function setDragged(src, on) {
+    if (src.type === 'tab') {
+      table.querySelectorAll('[data-src^="tab:' + src.col + ':"]').forEach(e => {
+        const idx = Number(e.dataset.src.split(':')[2]);
+        if (idx >= src.idx) e.dataset.hidden = on ? '1' : '0';
+      });
+    } else if (drag && drag.el) {
+      drag.el.dataset.hidden = on ? '1' : '0';
+    }
+  }
+
+  function startDrag() {
+    const g = groupOf(drag.src);
+    if (!g) return false;
+    drag.active = true;
+    ghost = document.createElement('div');
+    ghost.className = 'ghost';
+    g.forEach((card, k) => {
+      const el = makeCard(card);
+      el.style.top = (k * OFF_UP) + 'px';
+      ghost.appendChild(el);
+    });
+    document.body.appendChild(ghost);
+    setDragged(drag.src, true);
+    return true;
+  }
+
+  function endDragVisuals() {
+    if (drag) setDragged(drag.src, false);
+    if (ghost) { ghost.remove(); ghost = null; }
+  }
+
+  table.addEventListener('pointerdown', e => {
+    if (!st || st.won) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const el = e.target.closest('[data-src]');
+    if (!el) return;
+    const src = parseRef(el.dataset.src);
+    if (!src) return;
+    const r = el.getBoundingClientRect();
+    drag = { src, el, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, active: false };
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.active) {
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+      if (drag.src.type === 'stock' || !startDrag()) { drag = null; return; }
+    }
+    if (ghost) {
+      ghost.style.left = (e.clientX - drag.dx) + 'px';
+      ghost.style.top = (e.clientY - drag.dy) + 'px';
+    }
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    const moved = Math.hypot(e.clientX - d.x0, e.clientY - d.y0) >= 6;
+    if (d.active) {
+      setDragged(d.src, false);
+      if (ghost) { ghost.remove(); ghost = null; }
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const dropEl = target && target.closest('[data-drop]');
+      const ok = !!dropEl && apply(d.src, parseDrop(dropEl.dataset.drop));
+      if (!ok) notice(t('noMove'));
+      render();
+    } else if (!moved) {
+      tap(d.src);
+    }
+  });
+
+  window.addEventListener('pointercancel', () => {
+    endDragVisuals();
+    drag = null;
+    render();
+  });
+
+  // ---------- ovládání a čas ----------
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-new').addEventListener('click', () => { newDeal(); });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  });
+  window.addEventListener('resize', () => { if (st) render(); });
+
+  setInterval(() => {
+    if (!st || st.won || document.hidden) return;
+    st.elapsed++;
+    $('time').textContent = fmt(st.elapsed);
+    if (st.elapsed % 10 === 0) save();
+  }, 1000);
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('metaDesc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    notice('');
+    if (st) render();
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (!LANGS.includes(b.dataset.lang)) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem('pz-lang', lang); } catch (e) {}
+    applyI18n();
+  }));
+
+  // ---------- start ----------
+  applyI18n();
+  if (!load()) newDeal();
+  render();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Had – 365PlayZone</title>
+<meta name="description" content="Had zdarma v prohlížeči. Sbírejte zboží z regálů a nenarazte do zdi ani do sebe.">
+<meta name="theme-color" content="#161a22">
+<style>
+:root{--ink:#161a22;--bg:#fbfaf7;--card:#ffffff;--muted:#5d6470;--line:#e4e2dc;--accent:#1f6f5c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none !important}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px}
+.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar a.back:hover{color:var(--ink)}
+.bar .title{font-weight:700;font-size:1.05rem}
+.lang{display:flex;gap:14px}
+.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 16px 32px;text-align:center}
+.stats{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--muted)}
+.stats b{color:var(--ink);font-size:1.1rem;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;background:var(--card);border:1px solid var(--line);border-radius:8px;touch-action:none}
+.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:8px}
+.dpad button{padding:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+.dpad button:hover{border-color:var(--ink)}
+.dpad svg{width:16px;height:16px;fill:currentColor}
+.dpad .u{grid-column:2;grid-row:1}
+.dpad .l{grid-column:1;grid-row:2}
+.dpad .d{grid-column:2;grid-row:2}
+.dpad .r{grid-column:3;grid-row:2}
+@media (hover:hover) and (pointer:fine){.dpad{display:none}}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.row button,.btn{font-weight:600;font-size:.95rem;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.row button:hover,.btn:hover{border-color:var(--ink)}
+.help{margin:0;max-width:460px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="../index.html" data-i18n="back">← Všechny hry</a>
+  <span class="title" data-i18n="name">Had</span>
+  <div class="lang" role="group" data-i18n-aria="langName" aria-label="Jazyk">
+    <button type="button" data-lang="cs" title="Čeština">CZ</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+    <button type="button" data-lang="vi" title="Tiếng Việt">VI</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <span><span data-i18n="score">Skóre</span> <b id="score">0</b></span>
+    <span><span data-i18n="best">Nejlepší</span> <b id="best">0</b></span>
+  </div>
+  <canvas id="game" width="400" height="400" data-i18n-aria="boardLabel" aria-label="Hrací plocha"></canvas>
+  <div class="dpad" role="group" data-i18n-aria="dirLabel" aria-label="Směr">
+    <button type="button" class="u" data-dir="0,-1" data-i18n-aria="up" aria-label="Nahoru"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1 9 8H1z"/></svg></button>
+    <button type="button" class="l" data-dir="-1,0" data-i18n-aria="left" aria-label="Doleva"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5 8 1v8z"/></svg></button>
+    <button type="button" class="d" data-dir="0,1" data-i18n-aria="down" aria-label="Dolů"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 9 1 2h8z"/></svg></button>
+    <button type="button" class="r" data-dir="1,0" data-i18n-aria="right" aria-label="Doprava"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M9 5 2 1v8z"/></svg></button>
+  </div>
+  <p class="help" data-i18n="help">Ovládání: šipky nebo WASD. Na telefonu přejeďte prstem po hře. Mezerník nebo P = pauza.</p>
+  <div class="row">
+    <button type="button" id="restart" data-i18n="newGame">Nová hra</button>
+    <a class="btn" href="hadi.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
+  </div>
+</main>
+
+<script>
+(() => {
+  const I18N = {
+    cs: {
+      pageTitle: 'Had – 365PlayZone',
+      metaDesc: 'Had zdarma v prohlížeči. Sbírejte zboží z regálů a nenarazte do zdi ani do sebe.',
+      langName: 'Jazyk',
+      back: '← Všechny hry',
+      name: 'Had',
+      score: 'Skóre',
+      best: 'Nejlepší',
+      ready: 'Stiskněte šipku nebo mezerník',
+      paused: 'Pauza',
+      pausedSub: 'Mezerníkem pokračujete',
+      over: 'Konec hry',
+      overSub: 'Nasbíráno kusů: {n}. Mezerník = nová hra',
+      help: 'Ovládání: šipky nebo WASD. Na telefonu přejeďte prstem po hře. Mezerník nebo P = pauza.',
+      newGame: 'Nová hra',
+      downloadBtn: 'Stáhnout',
+      downloadTitle: 'Uložit hru do počítače pro hraní offline',
+      boardLabel: 'Hrací plocha',
+      dirLabel: 'Směr',
+      up: 'Nahoru', left: 'Doleva', down: 'Dolů', right: 'Doprava'
+    },
+    en: {
+      pageTitle: 'Snake – 365PlayZone',
+      metaDesc: 'Free Snake in your browser. Collect groceries from the shelves and don’t hit the walls or yourself.',
+      langName: 'Language',
+      back: '← All games',
+      name: 'Snake',
+      score: 'Score',
+      best: 'Best',
+      ready: 'Press an arrow key or space',
+      paused: 'Paused',
+      pausedSub: 'Press space to continue',
+      over: 'Game over',
+      overSub: 'Items collected: {n}. Space = new game',
+      help: 'Controls: arrow keys or WASD. On a phone, swipe across the game. Space or P = pause.',
+      newGame: 'New game',
+      downloadBtn: 'Download',
+      downloadTitle: 'Save the game to your computer to play offline',
+      boardLabel: 'Game board',
+      dirLabel: 'Direction',
+      up: 'Up', left: 'Left', down: 'Down', right: 'Right'
+    },
+    vi: {
+      pageTitle: 'Rắn săn mồi – 365PlayZone',
+      metaDesc: 'Rắn săn mồi miễn phí trên trình duyệt. Thu thập hàng hóa trên kệ và đừng đâm vào tường hay chính mình.',
+      langName: 'Ngôn ngữ',
+      back: '← Tất cả trò chơi',
+      name: 'Rắn săn mồi',
+      score: 'Điểm',
+      best: 'Kỷ lục',
+      ready: 'Nhấn phím mũi tên hoặc phím cách',
+      paused: 'Tạm dừng',
+      pausedSub: 'Nhấn phím cách để tiếp tục',
+      over: 'Kết thúc trò chơi',
+      overSub: 'Đã thu thập: {n} món. Phím cách = ván mới',
+      help: 'Điều khiển: phím mũi tên hoặc WASD. Trên điện thoại hãy vuốt màn hình. Phím cách hoặc P = tạm dừng.',
+      newGame: 'Ván mới',
+      downloadBtn: 'Tải xuống',
+      downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
+      boardLabel: 'Khu vực chơi',
+      dirLabel: 'Hướng di chuyển',
+      up: 'Lên', left: 'Trái', down: 'Xuống', right: 'Phải'
+    }
+  };
+
+  const LANGS = ['cs', 'en', 'vi'];
+  const BEST_KEY = 'pz-hadi-best';
+  const COLS = 20, ROWS = 20;
+  const KEYS = {
+    ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
+    W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0]
+  };
+  const COLOR_BG = '#ffffff';
+  const COLOR_GRID = 'rgba(22,26,34,0.05)';
+  const COLOR_BODY = '#161a22';
+  const COLOR_HEAD = '#1f6f5c';
+  const COLOR_FOOD = '#c2410c';
+
+  function pickLang() {
+    let saved = null;
+    try { saved = localStorage.getItem('pz-lang'); } catch (e) {}
+    if (LANGS.includes(saved)) return saved;
+    for (const l of (navigator.languages || [navigator.language])) {
+      const code = String(l || '').slice(0, 2).toLowerCase();
+      if (LANGS.includes(code)) return code;
+    }
+    return 'en';
+  }
+
+  let lang = pickLang();
+  const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : ''));
+  const $ = id => document.getElementById(id);
+
+  // ---------- plátno (ostré i na displejích s vysokým DPI) ----------
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d');
+  const DPR = Math.min(3, window.devicePixelRatio || 1);
+  canvas.width = 400 * DPR;
+  canvas.height = 400 * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const CELL = 400 / COLS;
+
+  let best = 0;
+  try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) {}
+
+  let snake, dir, nextDir, food, score = 0, state = 'ready', timer = null;
+  const same = (a, b) => a.x === b.x && a.y === b.y;
+  const rnd = n => Math.floor(Math.random() * n);
+
+  function placeFood() {
+    do {
+      food = { x: rnd(COLS), y: rnd(ROWS) };
+    } while (snake.some(s => same(s, food)));
+  }
+
+  function updateStats() {
+    $('score').textContent = String(score);
+    $('best').textContent = String(best);
+  }
+
+  function reset() {
+    clearTimeout(timer);
+    snake = [{ x: 6, y: 10 }, { x: 5, y: 10 }, { x: 4, y: 10 }];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    score = 0;
+    state = 'ready';
+    placeFood();
+    updateStats();
+    draw();
+  }
+
+  const speed = () => Math.max(60, 140 - score * 3);
+
+  function tick() {
+    if (state !== 'playing') return;
+    dir = nextDir;
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    const eats = same(head, food);
+    const outside = head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS;
+    // ocas se v tomhle kroku uvolní, takže do ní vjet lze (pokud zrovna nerosteme)
+    const body = eats ? snake : snake.slice(0, -1);
+    if (outside || body.some(s => same(s, head))) {
+      finish();
+      return;
+    }
+    snake.unshift(head);
+    if (eats) {
+      score++;
+      updateStats();
+      placeFood();
+    } else {
+      snake.pop();
+    }
+    draw();
+    timer = setTimeout(tick, speed());
+  }
+
+  function finish() {
+    state = 'over';
+    clearTimeout(timer);
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+    }
+    updateStats();
+    draw();
+  }
+
+  function play() {
+    if (state === 'playing') return;
+    if (state === 'over') reset();
+    state = 'playing';
+    tick();
+  }
+
+  function pause() {
+    if (state !== 'playing') return;
+    clearTimeout(timer);
+    state = 'paused';
+    draw();
+  }
+
+  function toggle() {
+    if (state === 'playing') pause();
+    else play();
+  }
+
+  function turn(x, y) {
+    const reverse = x === -dir.x && y === -dir.y;   // otočka o 180° by byla sebevražda
+    if (!reverse) nextDir = { x, y };
+    if (state === 'ready') play();
+  }
+
+  // ---------- vykreslení (ploché tvary, bez ilustrací) ----------
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw() {
+    ctx.fillStyle = COLOR_BG;
+    ctx.fillRect(0, 0, 400, 400);
+
+    ctx.strokeStyle = COLOR_GRID;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i < COLS; i++) {
+      ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, 400);
+      ctx.moveTo(0, i * CELL); ctx.lineTo(400, i * CELL);
+    }
+    ctx.stroke();
+
+    // zboží
+    ctx.fillStyle = COLOR_FOOD;
+    ctx.beginPath();
+    ctx.arc((food.x + 0.5) * CELL, (food.y + 0.5) * CELL, CELL * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+
+    // tělo
+    ctx.fillStyle = COLOR_BODY;
+    for (let i = 1; i < snake.length; i++) {
+      const s = snake[i];
+      rr(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4, 4);
+      ctx.fill();
+    }
+
+    // hlava
+    const h = snake[0];
+    rr(h.x * CELL + 1, h.y * CELL + 1, CELL - 2, CELL - 2, 5);
+    ctx.fillStyle = COLOR_HEAD;
+    ctx.fill();
+
+    if (state !== 'playing') overlay();
+  }
+
+  function overlay() {
+    let title, sub;
+    if (state === 'ready') { title = t('name'); sub = t('ready'); }
+    else if (state === 'paused') { title = t('paused'); sub = t('pausedSub'); }
+    else { title = t('over'); sub = fill(t('overSub'), { n: score }); }
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(0, 0, 400, 400);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COLOR_BODY;
+    ctx.font = '700 30px system-ui, Segoe UI, sans-serif';
+    ctx.fillText(title, 200, 184);
+    ctx.fillStyle = '#5d6470';
+    ctx.font = '400 16px system-ui, Segoe UI, sans-serif';
+    ctx.fillText(sub, 200, 222);
+  }
+
+  // ---------- ovládání ----------
+  document.addEventListener('keydown', e => {
+    if (KEYS[e.key]) {
+      e.preventDefault();
+      turn(KEYS[e.key][0], KEYS[e.key][1]);
+    } else if (e.key === ' ' || e.key === 'p' || e.key === 'P') {
+      e.preventDefault();
+      toggle();
+    } else if (e.key === 'Escape') {
+      pause();
+    }
+  });
+
+  let touchX = 0, touchY = 0;
+  canvas.addEventListener('touchstart', e => {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+  canvas.addEventListener('touchend', e => {
+    const p = e.changedTouches[0];
+    const dx = p.clientX - touchX, dy = p.clientY - touchY;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) {
+      if (state !== 'playing') play();
+      return;
+    }
+    if (Math.abs(dx) > Math.abs(dy)) turn(Math.sign(dx), 0);
+    else turn(0, Math.sign(dy));
+  });
+  canvas.addEventListener('click', () => { if (state !== 'playing') play(); });
+
+  document.querySelectorAll('[data-dir]').forEach(b => {
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const [x, y] = b.dataset.dir.split(',').map(Number);
+      turn(x, y);
+    });
+  });
+
+  $('restart').addEventListener('click', () => { reset(); play(); });
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('metaDesc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    draw();
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (!LANGS.includes(b.dataset.lang)) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem('pz-lang', lang); } catch (e) {}
+    applyI18n();
+  }));
+
+  // ---------- start ----------
+  reset();
+  applyI18n();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>

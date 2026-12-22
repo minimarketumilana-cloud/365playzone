@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Prší – 365PlayZone</title>
+<meta name="description" content="Prší zdarma v prohlížeči proti dvěma botům. Zbavte se všech karet jako první.">
+<meta name="theme-color" content="#161a22">
+<style>
+:root{--ink:#161a22;--felt:#1f4d42;--card:#fffdf9;--line:#d9d5c9;--red:#b42318;--muted:#5d6470;--cw:clamp(46px,9vw,70px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--felt);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hidden{display:none !important}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:12px 20px}
+.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar a.back:hover{color:var(--ink)}
+.bar .title{font-weight:700;font-size:1.05rem}
+.lang{display:flex;gap:14px}
+.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+
+main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px 12px 28px;max-width:100%}
+.info{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:rgba(255,255,255,.75)}
+.info b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+
+.opps{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.seat{padding:6px 14px;border-radius:6px;border:1px solid rgba(255,255,255,.3);font-size:.92rem;color:rgba(255,255,255,.85)}
+.seat.active{border-color:#fff;color:#fff;font-weight:700}
+.seat .c{font-variant-numeric:tabular-nums}
+
+.table{display:flex;gap:calc(var(--cw)*.6);align-items:center;justify-content:center}
+.pile{position:relative;width:var(--cw);height:calc(var(--cw)*1.42)}
+.pc{position:relative;display:block;flex:0 0 auto;width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.08);background:var(--card);border:1px solid #cdc7b6;box-shadow:0 1px 2px rgba(0,0,0,.25);color:var(--ink);padding:0;margin:0;font:inherit;text-align:left}
+.pc.red{color:var(--red)}
+.pc.back{background:#1b3a5c;border-color:#132b45;color:#fbfaf6;cursor:pointer}
+.pc.back::before{content:"";position:absolute;inset:calc(var(--cw)*.08);border:1px solid rgba(251,250,246,.28);border-radius:calc(var(--cw)*.05)}
+button.pc:disabled{cursor:default}
+.pc .ix{position:absolute;left:calc(var(--cw)*.09);top:calc(var(--cw)*.06);display:flex;flex-direction:column;align-items:center;line-height:1;font-weight:700;font-size:calc(var(--cw)*.24)}
+.pc .ix svg{width:calc(var(--cw)*.2);height:calc(var(--cw)*.2);fill:currentColor;margin-top:2px}
+.pc .mid svg{position:absolute;left:50%;top:58%;width:calc(var(--cw)*.46);height:calc(var(--cw)*.46);transform:translate(-50%,-50%);fill:currentColor}
+.pc .mid svg path{stroke:currentColor}
+.pile-count{position:absolute;left:0;right:0;bottom:-22px;text-align:center;font-size:.85rem;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums}
+.suitnote{font-size:.9rem;color:rgba(255,255,255,.9);min-height:1.3em;text-align:center}
+
+.hand{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:12px 8px 6px;-webkit-overflow-scrolling:touch}
+.hand .pc{cursor:pointer;transition:transform .15s ease}
+.hand .pc.no{opacity:.55;cursor:default}
+.hand .pc.can:hover{transform:translateY(-4px)}
+.hand .pc.can{box-shadow:0 0 0 2px #fff,0 2px 4px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){.hand .pc{transition:none}}
+
+.status{margin:0;min-height:1.5em;font-size:.98rem;color:rgba(255,255,255,.92);text-align:center}
+.banner{margin:0;font-size:1.05rem;font-weight:700;text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.row button,.btn{font-weight:600;font-size:.95rem;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.row button:hover,.btn:hover{border-color:#fff}
+.row button:disabled{opacity:.4;cursor:default;border-color:rgba(255,255,255,.4)}
+.picker{position:fixed;inset:0;background:rgba(10,20,17,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.picker .box{background:var(--card);color:var(--ink);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;max-width:320px;width:100%}
+.picker .box p{margin:0;font-weight:700}
+.picker .suits{display:grid;grid-template-columns:repeat(2,64px);gap:10px}
+.picker .suits button{height:64px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.picker .suits button.red{color:var(--red)}
+.picker .suits button:hover{border-color:var(--ink)}
+.picker .suits svg{width:30px;height:30px;fill:currentColor}
+.picker .cancel{font-weight:600;font-size:.9rem;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px}
+.help{margin:0;max-width:520px;text-align:center;color:rgba(255,255,255,.75);font-size:.9rem}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s-S" viewBox="0 0 24 24"><path d="M12 2C12 2 4 8.2 4 13.4C4 15.8 5.9 17.4 8 17.4C9.3 17.4 10.5 16.8 11.2 15.9C11.1 17.1 10.5 18.6 9 20.2H15C13.5 18.6 12.9 17.1 12.8 15.9C13.5 16.8 14.7 17.4 16 17.4C18.1 17.4 20 15.8 20 13.4C20 8.2 12 2 12 2Z"/></symbol>
+  <symbol id="s-H" viewBox="0 0 24 24"><path d="M12 21C12 21 3 14.6 3 8.7C3 5.6 5.4 3.3 8.3 3.3C9.9 3.3 11.3 4.1 12 5.3C12.7 4.1 14.1 3.3 15.7 3.3C18.6 3.3 21 5.6 21 8.7C21 14.6 12 21 12 21Z"/></symbol>
+  <symbol id="s-D" viewBox="0 0 24 24"><path d="M12 2.5L20 12L12 21.5L4 12Z"/></symbol>
+  <symbol id="s-C" viewBox="0 0 24 24"><circle cx="12" cy="7.6" r="4.4"/><circle cx="7.4" cy="13.6" r="4.4"/><circle cx="16.6" cy="13.6" r="4.4"/><path d="M10.6 12.8H13.4L15.8 21H8.2Z"/></symbol>
+</svg>
+<header class="bar">
+  <a class="back" href="../index.html" data-i18n="back">← Všechny hry</a>
+  <span class="title" data-i18n="name">Prší</span>
+  <div class="lang" role="group" data-i18n-aria="langName" aria-label="Jazyk">
+    <button type="button" data-lang="cs" title="Čeština">CZ</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+    <button type="button" data-lang="vi" title="Tiếng Việt">VI</button>
+  </div>
+</header>
+
+<main>
+  <div class="info">
+    <span><span data-i18n="moves">Tahy</span> <b id="moves">0</b></span>
+    <span><span data-i18n="wins">Výhry</span> <b id="wins">0</b></span>
+  </div>
+
+  <div class="opps" id="opps">
+    <div class="seat" id="seat1"><span class="n"></span> · <span class="c"></span></div>
+    <div class="seat" id="seat2"><span class="n"></span> · <span class="c"></span></div>
+  </div>
+
+  <div class="table" data-i18n-aria="boardLabel" aria-label="Herní plocha">
+    <div class="pile">
+      <button type="button" id="draw" class="pc back" data-i18n-aria="drawLabel" aria-label="Zásobník"></button>
+      <div class="pile-count" id="stockCount"></div>
+    </div>
+    <div class="pile">
+      <div id="discard" class="pc"></div>
+    </div>
+  </div>
+  <p class="suitnote" id="suitnote"></p>
+
+  <div class="hand" id="hand" data-i18n-aria="handLabel" aria-label="Vaše karty"></div>
+
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="banner hidden" id="banner" role="status" aria-live="polite"></p>
+  <div class="row">
+    <button type="button" id="btn-new" data-i18n="newGame">Nová hra</button>
+    <a class="btn" href="prsi.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
+  </div>
+  <p class="help" data-i18n="help">Hrajte kartu stejné barvy nebo hodnoty. Sedmička: další hráč bere 2 karty. Osmička a eso přeskakují. Svršek (Q) mění barvu.</p>
+</main>
+
+<div class="picker hidden" id="picker" role="dialog" aria-modal="true" data-i18n-aria="suitPick" aria-label="Vyberte barvu">
+  <div class="box">
+    <p data-i18n="suitPick">Vyberte barvu</p>
+    <div class="suits">
+      <button type="button" data-suit="S" data-i18n-aria="suitS" aria-label="Piky"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-S"/></svg></button>
+      <button type="button" data-suit="H" class="red" data-i18n-aria="suitH" aria-label="Srdce"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-H"/></svg></button>
+      <button type="button" data-suit="D" class="red" data-i18n-aria="suitD" aria-label="Kára"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-D"/></svg></button>
+      <button type="button" data-suit="C" data-i18n-aria="suitC" aria-label="Kříže"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-C"/></svg></button>
+    </div>
+    <button type="button" class="cancel" id="pick-cancel" data-i18n="cancel">Zrušit</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const I18N = {
+    cs: {
+      pageTitle: 'Prší – 365PlayZone',
+      metaDesc: 'Prší zdarma v prohlížeči proti dvěma botům. Zbavte se všech karet jako první.',
+      langName: 'Jazyk',
+      back: '← Všechny hry',
+      name: 'Prší',
+      moves: 'Tahy',
+      wins: 'Výhry',
+      pYou: 'Vy', pBot1: 'Bot 1', pBot2: 'Bot 2',
+      pCards: '{n} karet',
+      boardLabel: 'Herní plocha',
+      drawLabel: 'Zásobník karet',
+      handLabel: 'Vaše karty',
+      yourTurn: 'Jste na tahu.',
+      botTurn: 'Na tahu: {n}',
+      pendingYou: 'Musíte hrát sedmičku, nebo vzít {n} karet.',
+      drawPending: 'Vzít {n} karet',
+      draw: 'Vzít kartu',
+      won: 'Vyhráli jste!',
+      lost: 'Vyhrál: {n}',
+      notLegal: 'Tuto kartu teď položit nelze.',
+      suitNote: 'Vybraná barva: {s}',
+      suitPick: 'Vyberte barvu',
+      suitS: 'Piky', suitH: 'Srdce', suitD: 'Kára', suitC: 'Kříže',
+      cancel: 'Zrušit',
+      newGame: 'Nová hra',
+      downloadBtn: 'Stáhnout',
+      downloadTitle: 'Uložit hru do počítače pro hraní offline',
+      help: 'Hrajte kartu stejné barvy nebo hodnoty. Sedmička: další hráč bere 2 karty, lze přehodit sedmičkou. Osmička a eso přeskakují dalšího hráče. Svršek (Q) vám umožní vybrat barvu. Nemůžete-li hrát, vezměte kartu ze zásobníku. Vyhrává, kdo se první zbaví všech karet.'
+    },
+    en: {
+      pageTitle: 'Prší – 365PlayZone',
+      metaDesc: 'Free Prší (Czech Crazy Eights) in your browser against two bots. Be the first to get rid of all your cards.',
+      langName: 'Language',
+      back: '← All games',
+      name: 'Prší',
+      moves: 'Moves',
+      wins: 'Wins',
+      pYou: 'You', pBot1: 'Bot 1', pBot2: 'Bot 2',
+      pCards: '{n} cards',
+      boardLabel: 'Game board',
+      drawLabel: 'Draw pile',
+      handLabel: 'Your cards',
+      yourTurn: 'Your turn.',
+      botTurn: 'Turn: {n}',
+      pendingYou: 'Play a seven, or take {n} cards.',
+      drawPending: 'Take {n} cards',
+      draw: 'Take a card',
+      won: 'You won!',
+      lost: 'Winner: {n}',
+      notLegal: 'You cannot play that card now.',
+      suitNote: 'Chosen suit: {s}',
+      suitPick: 'Choose a suit',
+      suitS: 'Spades', suitH: 'Hearts', suitD: 'Diamonds', suitC: 'Clubs',
+      cancel: 'Cancel',
+      newGame: 'New game',
+      downloadBtn: 'Download',
+      downloadTitle: 'Save the game to your computer to play offline',
+      help: 'Play a card of the same suit or rank. Seven: the next player takes 2 cards, and can pass them on with another seven. Eight and ace skip the next player. Queen lets you choose the suit. If you cannot play, take a card from the pile. The first player to get rid of all cards wins.'
+    },
+    vi: {
+      pageTitle: 'Prší – 365PlayZone',
+      metaDesc: 'Prší miễn phí trên trình duyệt với hai máy. Hãy là người đầu tiên hết bài.',
+      langName: 'Ngôn ngữ',
+      back: '← Tất cả trò chơi',
+      name: 'Prší',
+      moves: 'Lượt',
+      wins: 'Thắng',
+      pYou: 'Bạn', pBot1: 'Máy 1', pBot2: 'Máy 2',
+      pCards: '{n} lá',
+      boardLabel: 'Khu vực chơi',
+      drawLabel: 'Bộ bài rút',
+      handLabel: 'Bài của bạn',
+      yourTurn: 'Đến lượt bạn.',
+      botTurn: 'Đến lượt: {n}',
+      pendingYou: 'Hãy đánh con 7, hoặc rút {n} lá.',
+      drawPending: 'Rút {n} lá',
+      draw: 'Rút một lá',
+      won: 'Bạn đã thắng!',
+      lost: 'Người thắng: {n}',
+      notLegal: 'Bạn không thể đánh lá này lúc này.',
+      suitNote: 'Chất đã chọn: {s}',
+      suitPick: 'Chọn chất',
+      suitS: 'Bích', suitH: 'Cơ', suitD: 'Rô', suitC: 'Chuồn',
+      cancel: 'Hủy',
+      newGame: 'Ván mới',
+      downloadBtn: 'Tải xuống',
+      downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
+      help: 'Đánh lá cùng chất hoặc cùng số. Con 7: người kế tiếp rút 2 lá, có thể chồng bằng con 7. Con 8 và con A bỏ qua người kế tiếp. Con Q cho bạn chọn chất. Nếu không đánh được, hãy rút một lá. Người hết bài trước sẽ thắng.'
+    }
+  };
+
+  const LANGS = ['cs', 'en', 'vi'];
+  const RANKS = ['7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const SUITS = ['S', 'H', 'D', 'C'];
+  const RED = { H: true, D: true };
+  const BOT_DELAY = 700;
+  const WINS_KEY = 'pz-prsi-wins';
+  const LANG_KEY = 'pz-lang';
+  const SPECIAL = ['7', '8', 'A', 'Q'];
+
+  function pickLang() {
+    let saved = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+    if (LANGS.includes(saved)) return saved;
+    for (const l of (navigator.languages || [navigator.language])) {
+      const code = String(l || '').slice(0, 2).toLowerCase();
+      if (LANGS.includes(code)) return code;
+    }
+    return 'en';
+  }
+
+  let lang = pickLang();
+  const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : ''));
+  const $ = id => document.getElementById(id);
+
+  let wins = 0;
+  try { wins = Number(localStorage.getItem(WINS_KEY)) || 0; } catch (e) {}
+
+  // stav hry
+  let stock = [], discard = [], hands = [[], [], []];
+  let turn = 0, pending = 0, chosen = null, skipNext = false;
+  let winner = -1, moves = 0, pickingSuit = false, pickIdx = -1;
+  let timer = null;
+
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  const top = () => discard[discard.length - 1];
+  const effSuit = () => (chosen !== null ? chosen : top().s);
+  const playerName = p => t(['pYou', 'pBot1', 'pBot2'][p]);
+
+  function legal(c) {
+    if (pending > 0) return c.r === '7';
+    return c.r === top().r || c.s === effSuit();
+  }
+  const legalIdx = p => hands[p].map((c, i) => (legal(c) ? i : -1)).filter(i => i >= 0);
+
+  function ensureStock() {
+    if (stock.length) return true;
+    if (discard.length <= 1) return false;
+    const keep = discard.pop();
+    stock = shuffle(discard);
+    discard = [keep];
+    return stock.length > 0;
+  }
+
+  function newGame() {
+    clearTimeout(timer);
+    const deck = shuffle(SUITS.flatMap(s => RANKS.map(r => ({ r, s }))));
+    hands = [[], [], []];
+    for (let k = 0; k < 4; k++) for (let p = 0; p < 3; p++) hands[p].push(deck.pop());
+    // první karta na odkládacím balíčku nesmí být speciální
+    const idx = deck.findIndex(c => !SPECIAL.includes(c.r));
+    const starter = deck.splice(idx, 1)[0];
+    stock = deck;
+    discard = [starter];
+    chosen = null;
+    pending = 0;
+    skipNext = false;
+    turn = 0;
+    winner = -1;
+    moves = 0;
+    pickingSuit = false;
+    render();
+    schedule();
+  }
+
+  function advance() {
+    let n = (turn + 1) % 3;
+    if (skipNext) { skipNext = false; n = (n + 1) % 3; }
+    turn = n;
+  }
+
+  function playCard(p, idx, suit) {
+    const c = hands[p].splice(idx, 1)[0];
+    discard.push(c);
+    if (p === 0) moves++;
+    chosen = c.r === 'Q' ? suit : null;
+    if (c.r === '7') pending += 2;
+    if (c.r === '8' || c.r === 'A') skipNext = true;
+    if (hands[p].length === 0) {
+      winner = p;
+      if (p === 0) {
+        wins++;
+        try { localStorage.setItem(WINS_KEY, String(wins)); } catch (e) {}
+      }
+      render();
+      return;
+    }
+    advance();
+    afterAction();
+  }
+
+  function drawFor(p) {
+    const need = pending > 0 ? pending : 1;
+    for (let k = 0; k < need; k++) {
+      if (!ensureStock()) break;
+      hands[p].push(stock.pop());
+    }
+    pending = 0;
+    advance();
+    afterAction();
+  }
+
+  function afterAction() {
+    render();
+    schedule();
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (winner >= 0) return;
+    if (turn !== 0) timer = setTimeout(botTurn, BOT_DELAY);
+  }
+
+  function botTurn() {
+    const p = turn;
+    const L = legalIdx(p);
+    if (!L.length) { drawFor(p); return; }
+    // rozumný bot: nejdřív běžné karty, speciální nechá až na konec
+    const plain = L.filter(i => !SPECIAL.includes(hands[p][i].r));
+    const pool = plain.length ? plain : L;
+    const idx = pool[Math.floor(Math.random() * pool.length)];
+    const c = hands[p][idx];
+    let suit = null;
+    if (c.r === 'Q') {
+      const count = {};
+      SUITS.forEach(s => { count[s] = 0; });
+      hands[p].forEach(x => { count[x.s]++; });
+      suit = SUITS.reduce((best, s) => (count[s] > count[best] ? s : best), SUITS[0]);
+    }
+    playCard(p, idx, suit);
+  }
+
+  function onHandClick(i) {
+    if (turn !== 0 || winner >= 0 || pickingSuit) return;
+    const c = hands[0][i];
+    if (!legal(c)) { setStatus(t('notLegal')); return; }
+    if (c.r === 'Q') {
+      pickingSuit = true;
+      pickIdx = i;
+      render();
+      return;
+    }
+    playCard(0, i, null);
+  }
+
+  function onDraw() {
+    if (turn !== 0 || winner >= 0 || pickingSuit) return;
+    if (pending === 0 && legalIdx(0).length) return;
+    drawFor(0);
+  }
+
+  function pickSuit(s) {
+    if (!pickingSuit) return;
+    pickingSuit = false;
+    const idx = pickIdx;
+    pickIdx = -1;
+    playCard(0, idx, s);
+  }
+
+  function faceHTML(c) {
+    const svg = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#s-${c.s}"/></svg>`;
+    return `<span class="ix">${c.r}${svg}</span><span class="mid">${svg}</span>`;
+  }
+
+  let statusMsg = '';
+  function setStatus(text) { statusMsg = text; $('status').textContent = text; }
+
+  function render() {
+    // zásobník a odkládací balíček
+    $('stockCount').textContent = String(stock.length);
+    const d = $('discard');
+    if (discard.length) {
+      d.className = 'pc' + (RED[top().s] ? ' red' : '');
+      d.innerHTML = faceHTML(top());
+    }
+    $('suitnote').textContent = chosen !== null ? fill(t('suitNote'), { s: t('suit' + chosen) }) : '';
+
+    // soupeři a vy
+    [1, 2].forEach(p => {
+      const el = $('seat' + p);
+      el.classList.toggle('active', winner < 0 && turn === p);
+      el.querySelector('.n').textContent = playerName(p);
+      el.querySelector('.c').textContent = fill(t('pCards'), { n: hands[p].length });
+    });
+
+    // ruka
+    const hand = $('hand');
+    hand.innerHTML = '';
+    hands[0].forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const playable = turn === 0 && winner < 0 && !pickingSuit && legal(c);
+      b.className = 'pc' + (RED[c.s] ? ' red' : '') + (playable ? ' can' : ' no');
+      b.innerHTML = faceHTML(c);
+      b.setAttribute('aria-label', c.r + ' ' + t('suit' + c.s));
+      b.addEventListener('click', () => onHandClick(i));
+      hand.appendChild(b);
+    });
+
+    // tlačítko pro tah z balíčku
+    const canDraw = turn === 0 && winner < 0 && !pickingSuit && (pending > 0 || !legalIdx(0).length);
+    const dr = $('draw');
+    dr.disabled = !canDraw;
+
+    // hlášení
+    let text;
+    if (winner >= 0) text = '';
+    else if (turn === 0) text = pending > 0 ? fill(t('pendingYou'), { n: pending }) : t('yourTurn');
+    else text = fill(t('botTurn'), { n: playerName(turn) });
+    setStatus(text);
+
+    const banner = $('banner');
+    if (winner >= 0) {
+      banner.textContent = winner === 0 ? t('won') : fill(t('lost'), { n: playerName(winner) });
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+
+    $('picker').classList.toggle('hidden', !pickingSuit);
+    $('moves').textContent = String(moves);
+    $('wins').textContent = String(wins);
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('metaDesc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    render();
+  }
+
+  // ---------- ovládání ----------
+  $('draw').addEventListener('click', onDraw);
+  $('btn-new').addEventListener('click', newGame);
+  $('pick-cancel').addEventListener('click', () => { pickingSuit = false; pickIdx = -1; render(); });
+  document.querySelectorAll('[data-suit]').forEach(b => b.addEventListener('click', () => pickSuit(b.dataset.suit)));
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (!LANGS.includes(b.dataset.lang)) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyI18n();
+  }));
+
+  // ---------- start ----------
+  newGame();
+  applyI18n();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>

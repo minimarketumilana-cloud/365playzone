@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>365PlayZone – hry zdarma v prohlížeči</title>
+<meta name="description" content="Hry zdarma přímo v prohlížeči: Sudoku, Pexeso, pasiáns a Had. Bez registrace, stačí kliknout.">
+<meta name="theme-color" content="#161a22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{--ink:#161a22;--bg:#fbfaf7;--card:#ffffff;--muted:#5d6470;--line:#e4e2dc;--grid:#e8e5dc;--accent:#1f6f5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.hidden{display:none !important}
+
+/* záhlaví */
+.top{background:var(--card);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:28px;min-height:60px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.logo{font-weight:700;font-size:1.1rem;text-decoration:none;margin-right:auto;letter-spacing:-.01em}
+.menu{display:flex;gap:22px}
+.menu a{text-decoration:none;color:var(--muted);font-size:.95rem}
+.menu a:hover{color:var(--ink)}
+.lang{display:flex;gap:14px}
+.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+
+/* úvod */
+.hero{display:grid;grid-template-columns:1fr 330px;gap:56px;align-items:center;padding-top:64px;padding-bottom:56px}
+.hero h1{font-size:clamp(2rem,4.2vw,2.8rem);line-height:1.12;margin:0 0 16px;letter-spacing:-.02em;font-weight:700}
+.lead{font-size:1.08rem;color:var(--muted);max-width:520px;margin:0 0 28px}
+.btns{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;font-size:.98rem;text-decoration:none;cursor:pointer}
+.btn:hover{background:#2c3342;border-color:#2c3342}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink);background:transparent}
+
+/* ukázka hádanky (skutečná data, ne ilustrace) */
+.preview{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.preview-head{margin-bottom:12px}
+.preview-head b{font-weight:600;font-size:.95rem}
+.mini{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1/1;border:2px solid var(--ink)}
+.mini span{display:flex;align-items:center;justify-content:center;font-size:clamp(11px,3vw,15px);border-right:1px solid var(--grid);border-bottom:1px solid var(--grid)}
+.mini span:nth-child(9n){border-right:0}
+.mini span:nth-child(n+73){border-bottom:0}
+.mini span.bx{border-right:2px solid var(--ink)}
+.mini span.by{border-bottom:2px solid var(--ink)}
+.mini span.g{font-weight:700}
+
+/* hry */
+.section{padding-top:8px;padding-bottom:56px}
+.section h2{font-size:1.4rem;margin:0 0 4px;font-weight:700}
+.section .lead{font-size:1rem;margin:0 0 22px}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.game{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px;display:flex;flex-direction:column;gap:6px}
+.kind{font-size:.85rem;color:var(--muted)}
+.game h3{margin:0;font-size:1.2rem;font-weight:700}
+.game p{margin:0;color:var(--muted)}
+.game .meta{font-size:.88rem;padding-top:4px;margin-top:auto}
+.actions{display:flex;gap:8px;margin-top:14px}
+.actions .btn{flex:1;min-height:40px;padding:8px 12px;font-size:.95rem}
+
+/* jak to funguje */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.step{border-top:1px solid var(--ink);padding-top:14px}
+.step b{display:block;font-size:.85rem;color:var(--muted);font-weight:600;margin-bottom:6px}
+.step h3{margin:0 0 6px;font-size:1.05rem;font-weight:700}
+.step p{margin:0;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);font-size:.9rem}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;gap:36px;padding-top:40px;padding-bottom:40px}
+  .preview{max-width:360px}
+  .games,.steps{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .top .wrap{gap:16px}
+  .menu a[href="#jak"]{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html">365PlayZone</a>
+    <nav class="menu" aria-label="Hlavní">
+      <a href="#hry" data-i18n="navGames">Hry</a>
+      <a href="#jak" data-i18n="navHow">Jak to funguje</a>
+    </nav>
+    <div class="lang" role="group" data-i18n-aria="langName" aria-label="Jazyk">
+      <button type="button" data-lang="cs" title="Čeština">CZ</button>
+      <button type="button" data-lang="en" title="English">EN</button>
+      <button type="button" data-lang="vi" title="Tiếng Việt">VI</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1 data-i18n="heroTitle">Hry zdarma, bez účtu</h1>
+      <p class="lead" data-i18n="heroLead">Hrajte rovnou v prohlížeči, nebo si hru stáhněte jako soubor, který funguje i bez internetu.</p>
+      <div class="btns">
+        <a class="btn" href="hry/sudoku.html" data-i18n="heroCta">Hrát Sudoku dne</a>
+        <a class="btn ghost" href="#hry" data-i18n="heroAll">Všechny hry</a>
+        <button class="btn ghost hidden" id="install" type="button" data-i18n="installBtn">Přidat na plochu</button>
+      </div>
+    </div>
+    <figure class="preview">
+      <figcaption class="preview-head"><b data-i18n="previewTitle">Ukázka Sudoku</b></figcaption>
+      <div id="mini" class="mini" role="img" data-i18n-aria="previewAlt" aria-label="Ukázka hádanky Sudoku"></div>
+    </figure>
+  </section>
+
+  <section id="hry" class="wrap section" aria-labelledby="h-hry">
+    <h2 id="h-hry" data-i18n="gamesTitle">Hry</h2>
+    <p class="lead" data-i18n="gamesLead">Vyberte si podle nálady.</p>
+    <div class="games">
+      <article class="game">
+        <span class="kind" data-i18n="catThink">Na přemýšlení</span>
+        <h3 data-i18n="sudokuName">Sudoku</h3>
+        <p data-i18n="sudokuDesc">Každý den nová hádanka ve třech obtížnostech. Nápovědy a žádný časový tlak.</p>
+        <p class="meta" data-i18n="sudokuMeta">1 hráč · myš, dotyk nebo klávesnice</p>
+        <div class="actions">
+          <a class="btn" href="hry/sudoku.html" data-i18n="play">Hrát</a>
+          <a class="btn ghost" href="hry/sudoku.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
+        </div>
+      </article>
+      <article class="game">
+        <span class="kind" data-i18n="catThink">Na přemýšlení</span>
+        <h3 data-i18n="pexName">Pexeso</h3>
+        <p data-i18n="pexDesc">Najděte všechny stejné dvojice. Tři velikosti plochy, od 4×4 po 6×6.</p>
+        <p class="meta" data-i18n="pexMeta">1 hráč · myš, dotyk nebo klávesnice</p>
+        <div class="actions">
+          <a class="btn" href="hry/pexeso.html" data-i18n="play">Hrát</a>
+          <a class="btn ghost" href="hry/pexeso.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
+        </div>
+      </article>
+      <article class="game">
+        <span class="kind" data-i18n="catChill">Na pohodu</span>
+        <h3 data-i18n="solName">Solitaire</h3>
+        <p data-i18n="solDesc">Klasický pasiáns Klondike. Přetáhněte karty a poskládejte všechny čtyři barvy od esa do krále.</p>
+        <p class="meta" data-i18n="solMeta">1 hráč · myš nebo dotyk</p>
+        <div class="actions">
+          <a class="btn" href="hry/solitaire.html" data-i18n="play">Hrát</a>
+          <a class="btn ghost" href="hry/solitaire.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
+        </div>
+      </article>
+      <article class="game">
+        <span class="kind" data-i18n="catChill">Na pohodu</span>
+        <h3 data-i18n="prsiName">Prší</h3>
+        <p data-i18n="prsiDesc">Zbavte se všech karet dřív než dva boti. Hrajte barvu nebo hodnotu, sedmičkou přidáváte karty.</p>
+        <p class="meta" data-i18n="prsiMeta">1 hráč proti botům · myš nebo dotyk</p>
+        <div class="actions">
+          <a class="btn" href="hry/prsi.html" data-i18n="play">Hrát</a>
+          <a class="btn ghost" href="hry/prsi.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
+        </div>
+      </article>
+      <article class="game">
+        <span class="kind" data-i18n="catQuick">Na rychlou hru</span>
+        <h3 data-i18n="hadiName">Had</h3>
+        <p data-i18n="hadiDesc">Sbírejte zboží z regálů. Každý kus vás prodlouží. Nenarazte do zdi ani do sebe.</p>
+        <p class="meta" data-i18n="hadiMeta">1 hráč · šipky, WASD nebo tah prstem</p>
+        <div class="actions">
+          <a class="btn" href="hry/hadi.html" data-i18n="play">Hrát</a>
+          <a class="btn ghost" href="hry/hadi.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="jak" class="wrap section" aria-labelledby="h-jak">
+    <h2 id="h-jak" data-i18n="howTitle">Jak to funguje</h2>
+    <div class="steps">
+      <div class="step">
+        <b>1</b>
+        <h3 data-i18n="howPlayTitle">Hrajte v prohlížeči</h3>
+        <p data-i18n="howPlayText">Nic se nestahuje ani neinstaluje. Hra se otevře hned, i v telefonu.</p>
+      </div>
+      <div class="step">
+        <b>2</b>
+        <h3 data-i18n="howDlTitle">Stáhněte si hru</h3>
+        <p data-i18n="howDlText">Tlačítko Stáhnout uloží hru jako jeden soubor. Otevřete ho kdykoli, i bez internetu.</p>
+      </div>
+      <div class="step">
+        <b>3</b>
+        <h3 data-i18n="howInstTitle">Přidejte na plochu</h3>
+        <p data-i18n="howInstText">Chrome nebo Edge: menu → Nainstalovat aplikaci. Safari na iPhonu: Sdílet → Přidat na plochu.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" data-i18n="footer">© 2026 365PlayZone · Hry zdarma</div>
+</footer>
+
+<script>
+(() => {
+  const I18N = {
+    cs: {
+      pageTitle: '365PlayZone – hry zdarma v prohlížeči',
+      metaDesc: 'Hry zdarma přímo v prohlížeči: Sudoku, Pexeso, pasiáns a Had. Bez registrace, stačí kliknout.',
+      langName: 'Jazyk',
+      navGames: 'Hry',
+      navHow: 'Jak to funguje',
+      heroTitle: 'Hry zdarma, bez účtu',
+      heroLead: 'Hrajte rovnou v prohlížeči, nebo si hru stáhněte jako soubor, který funguje i bez internetu.',
+      heroCta: 'Hrát Sudoku dne',
+      heroAll: 'Všechny hry',
+      installBtn: 'Přidat na plochu',
+      previewTitle: 'Ukázka Sudoku',
+      previewAlt: 'Ukázka hádanky Sudoku',
+      gamesTitle: 'Hry',
+      gamesLead: 'Vyberte si podle nálady.',
+      catThink: 'Na přemýšlení',
+      catChill: 'Na pohodu',
+      catQuick: 'Na rychlou hru',
+      sudokuName: 'Sudoku',
+      sudokuDesc: 'Každý den nová hádanka ve třech obtížnostech. Nápovědy a žádný časový tlak.',
+      sudokuMeta: '1 hráč · myš, dotyk nebo klávesnice',
+      pexName: 'Pexeso',
+      pexDesc: 'Najděte všechny stejné dvojice. Tři velikosti plochy, od 4×4 po 6×6.',
+      pexMeta: '1 hráč · myš, dotyk nebo klávesnice',
+      solName: 'Solitaire',
+      solDesc: 'Klasický pasiáns Klondike. Přetáhněte karty a poskládejte všechny čtyři barvy od esa do krále.',
+      solMeta: '1 hráč · myš nebo dotyk',
+      prsiName: 'Prší',
+      prsiDesc: 'Zbavte se všech karet dřív než dva boti. Hrajte barvu nebo hodnotu, sedmičkou přidáváte karty.',
+      prsiMeta: '1 hráč proti botům · myš nebo dotyk',
+      hadiName: 'Had',
+      hadiDesc: 'Sbírejte zboží z regálů. Každý kus vás prodlouží. Nenarazte do zdi ani do sebe.',
+      hadiMeta: '1 hráč · šipky, WASD nebo tah prstem',
+      play: 'Hrát',
+      download: 'Stáhnout',
+      downloadTitle: 'Uložit hru do počítače pro hraní offline',
+      howTitle: 'Jak to funguje',
+      howPlayTitle: 'Hrajte v prohlížeči',
+      howPlayText: 'Nic se nestahuje ani neinstaluje. Hra se otevře hned, i v telefonu.',
+      howDlTitle: 'Stáhněte si hru',
+      howDlText: 'Tlačítko Stáhnout uloží hru jako jeden soubor. Otevřete ho kdykoli, i bez internetu.',
+      howInstTitle: 'Přidejte na plochu',
+      howInstText: 'Chrome nebo Edge: menu → Nainstalovat aplikaci. Safari na iPhonu: Sdílet → Přidat na plochu.',
+      footer: '© 2026 365PlayZone · Hry zdarma'
+    },
+    en: {
+      pageTitle: '365PlayZone – free games in your browser',
+      metaDesc: 'Free games right in your browser: Sudoku, Solitaire and Snake. No sign-up, just click.',
+      langName: 'Language',
+      navGames: 'Games',
+      navHow: 'How it works',
+      heroTitle: 'Free games, no account',
+      heroLead: 'Play right in your browser, or download a game as a file that also works offline.',
+      heroCta: 'Play Daily Sudoku',
+      heroAll: 'All games',
+      installBtn: 'Add to home screen',
+      previewTitle: 'Sudoku preview',
+      previewAlt: 'Sudoku puzzle preview',
+      gamesTitle: 'Games',
+      gamesLead: 'Pick whatever suits your mood.',
+      catThink: 'Make you think',
+      catChill: 'Relax',
+      catQuick: 'Quick game',
+      sudokuName: 'Sudoku',
+      sudokuDesc: 'A new puzzle every day at three difficulty levels. Hints included, no time pressure.',
+      sudokuMeta: '1 player · mouse, touch or keyboard',
+      pexName: 'Memory',
+      pexDesc: 'Find every matching pair. Three board sizes, from 4×4 to 6×6.',
+      pexMeta: '1 player · mouse, touch or keyboard',
+      solName: 'Solitaire',
+      solDesc: 'Classic Klondike solitaire. Drag the cards and stack all four suits from ace to king.',
+      solMeta: '1 player · mouse or touch',
+      prsiName: 'Prší',
+      prsiDesc: 'Get rid of all your cards before the two bots. Match a suit or rank; sevens add cards.',
+      prsiMeta: '1 player vs bots · mouse or touch',
+      hadiName: 'Snake',
+      hadiDesc: 'Collect groceries from the shelves. Each item makes you longer. Don’t hit the walls or yourself.',
+      hadiMeta: '1 player · arrow keys, WASD or swipe',
+      play: 'Play',
+      download: 'Download',
+      downloadTitle: 'Save the game to your computer to play offline',
+      howTitle: 'How it works',
+      howPlayTitle: 'Play in your browser',
+      howPlayText: 'Nothing to download or install. The game opens instantly, even on a phone.',
+      howDlTitle: 'Download a game',
+      howDlText: 'The Download button saves the game as a single file. Open it any time, even offline.',
+      howInstTitle: 'Add it to your home screen',
+      howInstText: 'Chrome or Edge: menu → Install app. Safari on iPhone: Share → Add to Home Screen.',
+      footer: '© 2026 365PlayZone · Free games'
+    },
+    vi: {
+      pageTitle: '365PlayZone – trò chơi miễn phí trên trình duyệt',
+      metaDesc: 'Trò chơi miễn phí ngay trên trình duyệt: Sudoku, Solitaire và Rắn săn mồi. Không cần đăng ký.',
+      langName: 'Ngôn ngữ',
+      navGames: 'Trò chơi',
+      navHow: 'Cách hoạt động',
+      heroTitle: 'Trò chơi miễn phí, không cần tài khoản',
+      heroLead: 'Chơi ngay trên trình duyệt, hoặc tải trò chơi về dưới dạng tệp chạy được cả khi không có mạng.',
+      heroCta: 'Chơi Sudoku hôm nay',
+      heroAll: 'Tất cả trò chơi',
+      installBtn: 'Thêm vào màn hình chính',
+      previewTitle: 'Xem trước Sudoku',
+      previewAlt: 'Xem trước câu đố Sudoku',
+      gamesTitle: 'Trò chơi',
+      gamesLead: 'Chọn trò chơi theo tâm trạng của bạn.',
+      catThink: 'Để suy nghĩ',
+      catChill: 'Thư giãn',
+      catQuick: 'Chơi nhanh',
+      sudokuName: 'Sudoku',
+      sudokuDesc: 'Mỗi ngày một câu đố mới ở ba mức độ. Có gợi ý, không bị giới hạn thời gian.',
+      sudokuMeta: '1 người chơi · chuột, cảm ứng hoặc bàn phím',
+      pexName: 'Ghi nhớ',
+      pexDesc: 'Tìm tất cả các cặp giống nhau. Ba kích thước bàn chơi, từ 4×4 đến 6×6.',
+      pexMeta: '1 người chơi · chuột, cảm ứng hoặc bàn phím',
+      solName: 'Solitaire',
+      solDesc: 'Bài pasiens Klondike cổ điển. Kéo thả các lá bài và xếp đủ bốn chất từ át đến K.',
+      solMeta: '1 người chơi · chuột hoặc cảm ứng',
+      prsiName: 'Prší',
+      prsiDesc: 'Hết bài trước hai máy. Đánh cùng chất hoặc số; con 7 cộng thêm bài.',
+      prsiMeta: '1 người chơi với máy · chuột hoặc cảm ứng',
+      hadiName: 'Rắn săn mồi',
+      hadiDesc: 'Thu thập hàng hóa trên kệ. Mỗi món giúp rắn dài thêm. Đừng đâm vào tường hay chính mình.',
+      hadiMeta: '1 người chơi · phím mũi tên, WASD hoặc vuốt',
+      play: 'Chơi',
+      download: 'Tải xuống',
+      downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
+      howTitle: 'Cách hoạt động',
+      howPlayTitle: 'Chơi trên trình duyệt',
+      howPlayText: 'Không cần tải về hay cài đặt. Trò chơi mở ngay lập tức, kể cả trên điện thoại.',
+      howDlTitle: 'Tải trò chơi về',
+      howDlText: 'Nút Tải xuống lưu trò chơi thành một tệp. Mở bất cứ lúc nào, kể cả khi không có mạng.',
+      howInstTitle: 'Thêm vào màn hình chính',
+      howInstText: 'Chrome hoặc Edge: menu → Cài đặt ứng dụng. Safari trên iPhone: Chia sẻ → Thêm vào Màn hình chính.',
+      footer: '© 2026 365PlayZone · Trò chơi miễn phí'
+    }
+  };
+
+  const LANGS = ['cs', 'en', 'vi'];
+  const LOCALE = { cs: 'cs-CZ', en: 'en-GB', vi: 'vi-VN' };
+  // ukázka: standardní hádanka pro náhled, nemá nic společného s denní hrou
+  const PUZZLE = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+
+  function pickLang() {
+    let saved = null;
+    try { saved = localStorage.getItem('pz-lang'); } catch (e) {}
+    if (LANGS.includes(saved)) return saved;
+    for (const l of (navigator.languages || [navigator.language])) {
+      const code = String(l || '').slice(0, 2).toLowerCase();
+      if (LANGS.includes(code)) return code;
+    }
+    return 'en';
+  }
+
+  let lang = pickLang();
+  const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+
+  function buildMini(el, puzzle) {
+    el.innerHTML = '';
+    for (let i = 0; i < 81; i++) {
+      const r = Math.floor(i / 9), c = i % 9;
+      const s = document.createElement('span');
+      if (c === 2 || c === 5) s.classList.add('bx');
+      if (r === 2 || r === 5) s.classList.add('by');
+      if (puzzle[i] !== '0') { s.textContent = puzzle[i]; s.classList.add('g'); }
+      el.appendChild(s);
+    }
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('metaDesc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (!LANGS.includes(b.dataset.lang)) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem('pz-lang', lang); } catch (e) {}
+    applyI18n();
+  }));
+
+  buildMini(document.getElementById('mini'), PUZZLE);
+  applyI18n();
+
+  // instalace na plochu: tlačítko se ukáže jen tehdy, když to prohlížeč nabídne
+  let deferred = null;
+  const installBtn = document.getElementById('install');
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferred = e;
+    installBtn.classList.remove('hidden');
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    try { await deferred.userChoice; } catch (e) {}
+    deferred = null;
+    installBtn.classList.add('hidden');
+  });
+  window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+})();
+</script>
+</body>
+</html>

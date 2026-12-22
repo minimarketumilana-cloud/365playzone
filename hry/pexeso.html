@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Pexeso – 365PlayZone</title>
+<meta name="description" content="Pexeso zdarma v prohlížeči. Najděte všechny stejné dvojice karet v co nejmenším počtu tahů.">
+<meta name="theme-color" content="#161a22">
+<style>
+:root{--ink:#161a22;--bg:#fbfaf7;--card:#ffffff;--muted:#5d6470;--line:#e4e2dc;--accent:#1f6f5c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none !important}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px}
+.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar a.back:hover{color:var(--ink)}
+.bar .title{font-weight:700;font-size:1.05rem}
+.lang{display:flex;gap:14px}
+.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 16px 32px;text-align:center}
+.stats{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--muted)}
+.stats b{color:var(--ink);font-size:1.1rem;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.row button,.btn,.levels button{font-weight:600;font-size:.95rem;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.row button:hover,.btn:hover,.levels button:hover{border-color:var(--ink)}
+.levels button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+.board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(6px,1.4vw,10px);width:min(92vw,560px,calc(var(--cols) * 104px))}
+.card{display:block;width:100%;aspect-ratio:3/4;padding:0;border:0;background:none;cursor:pointer;perspective:800px;border-radius:8px}
+.card:disabled{cursor:default}
+.card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.inner{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .4s ease}
+.card.flipped .inner,.card.matched .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:8px;border:1px solid var(--line);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+.cback{background:var(--ink);border-color:var(--ink)}
+.cback::after{content:"";position:absolute;inset:9%;border:1px solid rgba(255,255,255,.22);border-radius:5px}
+.card:not(:disabled):hover .cback{border-color:#3a4150}
+.front{transform:rotateY(180deg);background:var(--card)}
+.front svg{width:52%;height:52%;display:block}
+.card.matched .front{background:#eef5f2;border-color:#cfe3dc}
+@media (prefers-reduced-motion:reduce){.inner{transition:none}}
+
+.done{font-size:1rem;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 16px}
+.done b{font-weight:700}
+.help{margin:0;max-width:460px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="../index.html" data-i18n="back">← Všechny hry</a>
+  <span class="title" data-i18n="name">Pexeso</span>
+  <div class="lang" role="group" data-i18n-aria="langName" aria-label="Jazyk">
+    <button type="button" data-lang="cs" title="Čeština">CZ</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+    <button type="button" data-lang="vi" title="Tiếng Việt">VI</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <span><span data-i18n="moves">Tahy</span> <b id="moves">0</b></span>
+    <span><span data-i18n="time">Čas</span> <b id="time">0:00</b></span>
+    <span><span data-i18n="best">Nejlepší</span> <b id="best">–</b></span>
+  </div>
+  <div class="levels row" role="group" data-i18n-aria="levelLabel" aria-label="Obtížnost">
+    <button type="button" data-level="0" data-i18n="lvl0">4 × 4</button>
+    <button type="button" data-level="1" data-i18n="lvl1">4 × 6</button>
+    <button type="button" data-level="2" data-i18n="lvl2">6 × 6</button>
+  </div>
+  <div id="board" class="board" data-i18n-aria="boardLabel" aria-label="Herní plocha"></div>
+  <div id="done" class="done hidden" role="status" aria-live="polite"><b data-i18n="doneTitle">Hotovo!</b> <span id="doneSub"></span></div>
+  <p class="help" data-i18n="help">Otočte dvě karty a najděte stejnou dvojici. Vyhrajete s co nejmenším počtem tahů.</p>
+  <div class="row">
+    <button type="button" id="restart" data-i18n="newGame">Nová hra</button>
+    <a class="btn" href="pexeso.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
+  </div>
+</main>
+
+<script>
+(() => {
+  const I18N = {
+    cs: {
+      pageTitle: 'Pexeso – 365PlayZone',
+      metaDesc: 'Pexeso zdarma v prohlížeči. Najděte všechny stejné dvojice karet v co nejmenším počtu tahů.',
+      langName: 'Jazyk',
+      back: '← Všechny hry',
+      name: 'Pexeso',
+      moves: 'Tahy',
+      time: 'Čas',
+      best: 'Nejlepší',
+      levelLabel: 'Obtížnost',
+      lvl0: '4 × 4', lvl1: '4 × 6', lvl2: '6 × 6',
+      cardLabel: 'Karta',
+      boardLabel: 'Herní plocha',
+      doneTitle: 'Hotovo!',
+      doneSub: 'Tahů: {m}, čas: {t}',
+      record: 'Nový rekord',
+      help: 'Otočte dvě karty a najděte stejnou dvojici. Vyhrajete s co nejmenším počtem tahů.',
+      newGame: 'Nová hra',
+      downloadBtn: 'Stáhnout',
+      downloadTitle: 'Uložit hru do počítače pro hraní offline'
+    },
+    en: {
+      pageTitle: 'Memory – 365PlayZone',
+      metaDesc: 'Free memory pairs game in your browser. Find every matching pair of cards in as few moves as you can.',
+      langName: 'Language',
+      back: '← All games',
+      name: 'Memory',
+      moves: 'Moves',
+      time: 'Time',
+      best: 'Best',
+      levelLabel: 'Difficulty',
+      lvl0: '4 × 4', lvl1: '4 × 6', lvl2: '6 × 6',
+      cardLabel: 'Card',
+      boardLabel: 'Game board',
+      doneTitle: 'Done!',
+      doneSub: 'Moves: {m}, time: {t}',
+      record: 'New record',
+      help: 'Flip two cards and find a matching pair. Win with as few moves as possible.',
+      newGame: 'New game',
+      downloadBtn: 'Download',
+      downloadTitle: 'Save the game to your computer to play offline'
+    },
+    vi: {
+      pageTitle: 'Trò ghi nhớ – 365PlayZone',
+      metaDesc: 'Trò chơi lật hình ghi nhớ miễn phí trên trình duyệt. Tìm tất cả cặp thẻ giống nhau với số lượt ít nhất.',
+      langName: 'Ngôn ngữ',
+      back: '← Tất cả trò chơi',
+      name: 'Ghi nhớ',
+      moves: 'Lượt',
+      time: 'Thời gian',
+      best: 'Kỷ lục',
+      levelLabel: 'Độ khó',
+      lvl0: '4 × 4', lvl1: '4 × 6', lvl2: '6 × 6',
+      cardLabel: 'Thẻ',
+      boardLabel: 'Khu vực chơi',
+      doneTitle: 'Hoàn thành!',
+      doneSub: 'Lượt: {m}, thời gian: {t}',
+      record: 'Kỷ lục mới',
+      help: 'Lật hai thẻ và tìm cặp giống nhau. Thắng với số lượt ít nhất.',
+      newGame: 'Ván mới',
+      downloadBtn: 'Tải xuống',
+      downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng'
+    }
+  };
+
+  const LANGS = ['cs', 'en', 'vi'];
+  const LEVELS = [{ cols: 4, rows: 4 }, { cols: 4, rows: 6 }, { cols: 6, rows: 6 }];
+  // 6 tvarů × 3 barvy = 18 různých symbolů (pro nejtěžší úroveň 6×6 je to přesně dost)
+  const SHAPES = [
+    'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0z',      // kruh
+    'M5 5h14v14H5z',                             // čtverec
+    'M12 4l8 15H4z',                             // trojúhelník
+    'M12 3l9 9-9 9-9-9z',                        // kosočtverec
+    'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',             // kříž
+    'M4 16a8 8 0 0 1 16 0z'                      // půlkruh
+  ];
+  const COLORS = ['#1f6f5c', '#c2410c', '#34517a'];
+  const SYMBOL_COUNT = SHAPES.length * COLORS.length;
+  const LANG_KEY = 'pz-lang';
+  const LEVEL_KEY = 'pz-pexeso-level';
+
+  function pickLang() {
+    let saved = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+    if (LANGS.includes(saved)) return saved;
+    for (const l of (navigator.languages || [navigator.language])) {
+      const code = String(l || '').slice(0, 2).toLowerCase();
+      if (LANGS.includes(code)) return code;
+    }
+    return 'en';
+  }
+
+  let lang = pickLang();
+  const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : ''));
+  const $ = id => document.getElementById(id);
+  const board = $('board');
+
+  let level = 0;
+  try {
+    const saved = Number(localStorage.getItem(LEVEL_KEY));
+    if (Number.isInteger(saved) && saved >= 0 && saved < LEVELS.length) level = saved;
+  } catch (e) {}
+
+  let deck = [], open = [], lock = false, moves = 0, matches = 0;
+  let done = false, lastRecord = false, startedAt = 0, finalSec = 0, clockId = null, flipTimer = null;
+
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  const symbolSvg = id => {
+    const shape = SHAPES[id % SHAPES.length];
+    const color = COLORS[Math.floor(id / SHAPES.length)];
+    return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${shape}" fill="${color}"/></svg>`;
+  };
+
+  const bestKey = l => 'pz-pexeso-best-' + l;
+  const bestOf = l => {
+    try { return Number(localStorage.getItem(bestKey(l))) || 0; } catch (e) { return 0; }
+  };
+  const saveBest = (l, v) => {
+    try { localStorage.setItem(bestKey(l), String(v)); } catch (e) {}
+  };
+
+  const fmt = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  const elapsed = () => (startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0);
+
+  function startClock() {
+    startedAt = Date.now();
+    clockId = setInterval(() => { $('time').textContent = fmt(elapsed()); }, 1000);
+  }
+
+  function stopClock() {
+    clearInterval(clockId);
+    clockId = null;
+  }
+
+  function updateStats() {
+    $('moves').textContent = String(moves);
+    $('time').textContent = fmt(done ? finalSec : elapsed());
+    const b = bestOf(level);
+    $('best').textContent = b ? String(b) : '–';
+  }
+
+  function renderDone() {
+    const box = $('done');
+    if (!done) { box.classList.add('hidden'); return; }
+    let text = fill(t('doneSub'), { m: moves, t: fmt(finalSec) });
+    if (lastRecord) text += ' · ' + t('record');
+    $('doneSub').textContent = text;
+    box.classList.remove('hidden');
+  }
+
+  function build() {
+    const { cols, rows } = LEVELS[level];
+    const pairs = (cols * rows) / 2;
+    const ids = shuffle(Array.from({ length: SYMBOL_COUNT }, (_, i) => i)).slice(0, pairs);
+    deck = shuffle([...ids, ...ids]);
+    board.style.setProperty('--cols', String(cols));
+    board.innerHTML = '';
+    deck.forEach((sym, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'card';
+      btn.innerHTML =
+        '<span class="inner"><span class="face cback"></span>' +
+        '<span class="face front">' + symbolSvg(sym) + '</span></span>';
+      btn.addEventListener('click', () => onFlip(i));
+      board.appendChild(btn);
+    });
+  }
+
+  function reset() {
+    clearTimeout(flipTimer);
+    stopClock();
+    open = [];
+    lock = false;
+    moves = 0;
+    matches = 0;
+    done = false;
+    lastRecord = false;
+    startedAt = 0;
+    finalSec = 0;
+    build();
+    updateStats();
+    renderDone();
+  }
+
+  function finish() {
+    done = true;
+    finalSec = elapsed();
+    stopClock();
+    const b = bestOf(level);
+    lastRecord = !b || moves < b;
+    if (lastRecord) saveBest(level, moves);
+    updateStats();
+    renderDone();
+  }
+
+  function onFlip(i) {
+    if (lock || done) return;
+    const el = board.children[i];
+    if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+    if (!clockId && !startedAt) startClock();
+    el.classList.add('flipped');
+    open.push(i);
+    if (open.length < 2) return;
+
+    moves++;
+    updateStats();
+    const [a, b] = open;
+    const elA = board.children[a], elB = board.children[b];
+    if (deck[a] === deck[b]) {
+      [elA, elB].forEach(c => { c.classList.add('matched'); c.disabled = true; });
+      open = [];
+      matches++;
+      if (matches === deck.length / 2) finish();
+    } else {
+      lock = true;
+      flipTimer = setTimeout(() => {
+        elA.classList.remove('flipped');
+        elB.classList.remove('flipped');
+        open = [];
+        lock = false;
+      }, 900);
+    }
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('metaDesc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    document.querySelectorAll('[data-level]').forEach(b => { b.setAttribute('aria-pressed', String(Number(b.dataset.level) === level)); });
+    board.querySelectorAll('.card').forEach((c, i) => { c.setAttribute('aria-label', t('cardLabel') + ' ' + (i + 1)); });
+    updateStats();
+    renderDone();
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (!LANGS.includes(b.dataset.lang)) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyI18n();
+  }));
+
+  document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => {
+    const next = Number(b.dataset.level);
+    if (next === level) return;
+    level = next;
+    try { localStorage.setItem(LEVEL_KEY, String(level)); } catch (e) {}
+    reset();
+    applyI18n();
+  }));
+
+  $('restart').addEventListener('click', () => {
+    reset();
+    applyI18n();
+  });
+
+  // ---------- start ----------
+  reset();
+  applyI18n();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>

@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku – 365PlayZone</title>
+<meta name="description" content="Sudoku zdarma v prohlížeči: každý den nová hádanka ve třech obtížnostech. Bez účtu a časového tlaku.">
+<meta name="theme-color" content="#161a22">
+<style>
+:root{--ink:#161a22;--bg:#fbfaf7;--card:#ffffff;--muted:#5d6470;--line:#e4e2dc;--grid:#e8e5dc;--accent:#1f6f5c;--user:#1f4fa3;--sel:#fde9a6;--peer:#f3f1ea;--same:#dcefe9;--bad:#b42318;--bad-bg:#fbe4e1}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none !important}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px}
+.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar a.back:hover{color:var(--ink)}
+.bar .title{font-weight:700;font-size:1.05rem}
+.lang{display:flex;gap:14px}
+.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+
+main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 16px 32px}
+.tabs{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;padding:8px 0;margin-bottom:-1px;font-size:.95rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.info{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--muted)}
+.info b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.dlabel{margin:0;font-size:.9rem;color:var(--muted);text-align:center}
+
+.board{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,440px);aspect-ratio:1/1;background:var(--card);border:2px solid var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cell{position:relative;min-width:0;padding:0;margin:0;background:transparent;border:0;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);border-radius:0;font:inherit;font-size:clamp(17px,4.6vw,25px);font-weight:400;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cell.bx{border-right:2px solid var(--ink)}
+.cell.by{border-bottom:2px solid var(--ink)}
+.cell.c8{border-right:0}
+.cell.r8{border-bottom:0}
+.cell.given{font-weight:700}
+.cell.user{color:var(--user)}
+.cell.peer{background:var(--peer)}
+.cell.same{background:var(--same)}
+.cell.sel{background:var(--sel)}
+.cell.wrong{color:var(--bad);background:var(--bad-bg)}
+.cell:focus-visible{outline-offset:-3px}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;padding:3px;font-size:clamp(7px,1.7vw,10px);font-weight:500;color:var(--muted);line-height:1}
+.notes span{display:flex;align-items:center;justify-content:center}
+
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(94vw,440px)}
+.pad button{min-height:48px;font-size:1.2rem;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.pad button:hover{border-color:var(--ink)}
+.pad button.done{opacity:.35}
+.pad button.erase{font-size:.95rem}
+
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tools button,.row button,.btn{font-weight:600;font-size:.95rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.tools button:hover,.row button:hover,.btn:hover{border-color:var(--ink)}
+.tools button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tools button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.status{margin:0;min-height:1.5em;font-size:.95rem;color:var(--muted);text-align:center}
+.banner{margin:0;font-size:1rem;font-weight:600;color:var(--accent);max-width:440px;text-align:center}
+.help{margin:0;max-width:460px;text-align:center;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="../index.html" data-i18n="back">← Všechny hry</a>
+  <span class="title" data-i18n="sudokuName">Sudoku</span>
+  <div class="lang" role="group" data-i18n-aria="langName" aria-label="Jazyk">
+    <button type="button" data-lang="cs" title="Čeština">CZ</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+    <button type="button" data-lang="vi" title="Tiếng Việt">VI</button>
+  </div>
+</header>
+
+<main>
+  <div class="tabs" role="group" data-i18n-aria="modeLabel" aria-label="Režim">
+    <button type="button" data-mode="daily" data-i18n="modeDaily">Sudoku dne</button>
+    <button type="button" data-mode="random" data-i18n="modeRandom">Náhodné</button>
+  </div>
+  <div class="tabs" role="group" data-i18n-aria="levelLabel" aria-label="Obtížnost">
+    <button type="button" data-level="0" data-i18n="lvl0">Lehké</button>
+    <button type="button" data-level="1" data-i18n="lvl1">Střední</button>
+    <button type="button" data-level="2" data-i18n="lvl2">Těžké</button>
+  </div>
+  <div class="info">
+    <span><span data-i18n="timeLabel">Čas</span> <b id="time">0:00</b></span>
+    <span><span data-i18n="mistakesLabel">Chyby</span> <b id="mistakes">0</b></span>
+    <span><span data-i18n="hintsLabel">Nápovědy</span> <b id="hints">0</b></span>
+  </div>
+  <p class="dlabel" id="dlabel"></p>
+  <div id="board" class="board"></div>
+  <div class="pad" id="pad">
+    <button type="button" data-d="1">1</button>
+    <button type="button" data-d="2">2</button>
+    <button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button>
+    <button type="button" data-d="5">5</button>
+    <button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button>
+    <button type="button" data-d="8">8</button>
+    <button type="button" data-d="9">9</button>
+    <button type="button" id="pad-erase" class="erase" data-i18n="erase">Smazat</button>
+  </div>
+  <div class="tools">
+    <button type="button" id="btn-notes" aria-pressed="false" data-i18n="notes">Poznámky</button>
+    <button type="button" id="btn-undo" data-i18n="undo">Zpět</button>
+    <button type="button" id="btn-hint" data-i18n="hint">Nápověda</button>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="banner hidden" id="banner" role="status" aria-live="polite"></p>
+  <p class="help" data-i18n="help">Vyberte políčko a pak číslo. Klávesy 1–9 zapisují čísla, N zapne poznámky, Backspace smaže číslo.</p>
+  <div class="row">
+    <button type="button" id="btn-new" data-i18n="newGame">Nová hra</button>
+    <a class="btn" href="sudoku.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
+  </div>
+</main>
+
+<script>
+(() => {
+  const I18N = {
+    cs: {
+      pageTitle: 'Sudoku – 365PlayZone',
+      metaDesc: 'Sudoku zdarma v prohlížeči: každý den nová hádanka ve třech obtížnostech. Bez účtu a časového tlaku.',
+      langName: 'Jazyk',
+      modeLabel: 'Režim',
+      levelLabel: 'Obtížnost',
+      back: '← Všechny hry',
+      sudokuName: 'Sudoku',
+      modeDaily: 'Sudoku dne',
+      modeRandom: 'Náhodné',
+      lvl0: 'Lehké',
+      lvl1: 'Střední',
+      lvl2: 'Těžké',
+      timeLabel: 'Čas',
+      mistakesLabel: 'Chyby',
+      hintsLabel: 'Nápovědy',
+      notes: 'Poznámky',
+      undo: 'Zpět',
+      hint: 'Nápověda',
+      erase: 'Smazat',
+      newGame: 'Nová hra',
+      downloadBtn: 'Stáhnout',
+      downloadTitle: 'Uložit hru do počítače pro hraní offline',
+      help: 'Vyberte políčko a pak číslo. Klávesy 1–9 zapisují čísla, N zapne poznámky, Backspace smaže číslo.',
+      dlabelDaily: 'Dnešní hádanka',
+      dlabelRandom: 'Náhodná hádanka',
+      cell: 'Políčko',
+      noCell: 'Nejdřív vyberte políčko.',
+      solved: 'Vyřešeno!',
+      solvedDetail: 'Čas {time}, chyby {mistakes}, nápovědy {hints}.',
+      solvedDaily: 'Zítra přijde nová hádanka.',
+      solvedRandom: 'Zkuste další, nebo zvolte jinou obtížnost.'
+    },
+    en: {
+      pageTitle: 'Sudoku – 365PlayZone',
+      metaDesc: 'Free Sudoku in your browser: a new puzzle every day at three difficulty levels. No account, no time pressure.',
+      langName: 'Language',
+      modeLabel: 'Mode',
+      levelLabel: 'Difficulty',
+      back: '← All games',
+      sudokuName: 'Sudoku',
+      modeDaily: 'Daily Sudoku',
+      modeRandom: 'Random',
+      lvl0: 'Easy',
+      lvl1: 'Medium',
+      lvl2: 'Hard',
+      timeLabel: 'Time',
+      mistakesLabel: 'Mistakes',
+      hintsLabel: 'Hints',
+      notes: 'Notes',
+      undo: 'Undo',
+      hint: 'Hint',
+      erase: 'Erase',
+      newGame: 'New game',
+      downloadBtn: 'Download',
+      downloadTitle: 'Save the game to your computer to play offline',
+      help: 'Select a cell, then a number. Keys 1–9 enter a number, N toggles notes, Backspace erases.',
+      dlabelDaily: 'Today’s puzzle',
+      dlabelRandom: 'Random puzzle',
+      cell: 'Cell',
+      noCell: 'Select a cell first.',
+      solved: 'Solved!',
+      solvedDetail: 'Time {time}, mistakes {mistakes}, hints {hints}.',
+      solvedDaily: 'A new puzzle arrives tomorrow.',
+      solvedRandom: 'Try another one, or pick a different difficulty.'
+    },
+    vi: {
+      pageTitle: 'Sudoku – 365PlayZone',
+      metaDesc: 'Sudoku miễn phí trên trình duyệt: mỗi ngày một câu đố mới ở ba mức độ. Không cần tài khoản, không bị giới hạn thời gian.',
+      langName: 'Ngôn ngữ',
+      modeLabel: 'Chế độ',
+      levelLabel: 'Mức độ',
+      back: '← Tất cả trò chơi',
+      sudokuName: 'Sudoku',
+      modeDaily: 'Sudoku hôm nay',
+      modeRandom: 'Ngẫu nhiên',
+      lvl0: 'Dễ',
+      lvl1: 'Trung bình',
+      lvl2: 'Khó',
+      timeLabel: 'Thời gian',
+      mistakesLabel: 'Lỗi',
+      hintsLabel: 'Gợi ý',
+      notes: 'Ghi chú',
+      undo: 'Hoàn tác',
+      hint: 'Gợi ý',
+      erase: 'Xóa',
+      newGame: 'Ván mới',
+      downloadBtn: 'Tải xuống',
+      downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
+      help: 'Chọn một ô rồi chọn số. Phím 1–9 nhập số, phím N bật ghi chú, Backspace để xóa.',
+      dlabelDaily: 'Câu đố hôm nay',
+      dlabelRandom: 'Câu đố ngẫu nhiên',
+      cell: 'Ô',
+      noCell: 'Hãy chọn một ô trước.',
+      solved: 'Hoàn thành!',
+      solvedDetail: 'Thời gian {time}, lỗi {mistakes}, gợi ý {hints}.',
+      solvedDaily: 'Ngày mai sẽ có câu đố mới.',
+      solvedRandom: 'Hãy thử ván khác hoặc chọn mức độ khác.'
+    }
+  };
+
+  const LANGS = ['cs', 'en', 'vi'];
+  const LOCALE = { cs: 'cs-CZ', en: 'en-GB', vi: 'vi-VN' };
+  const LEVEL_CLUES = [38, 30, 24];
+  const LAST_KEY = 'pz-sudoku-last';
+  const PROGRESS_KEY = 'pz-sudoku-progress';
+
+  function pickLang() {
+    let saved = null;
+    try { saved = localStorage.getItem('pz-lang'); } catch (e) {}
+    if (LANGS.includes(saved)) return saved;
+    for (const l of (navigator.languages || [navigator.language])) {
+      const code = String(l || '').slice(0, 2).toLowerCase();
+      if (LANGS.includes(code)) return code;
+    }
+    return 'en';
+  }
+
+  let lang = pickLang();
+  const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : ''));
+  const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const $ = id => document.getElementById(id);
+
+  // ---------- generátor a řešitel ----------
+  // PEERS[i] = indexy všech políček ve stejném řádku, sloupci a čtverci (bez i)
+  const PEERS = Array.from({ length: 81 }, (_, i) => {
+    const r = Math.floor(i / 9), c = i % 9;
+    const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    const set = new Set();
+    for (let k = 0; k < 9; k++) {
+      set.add(r * 9 + k);
+      set.add(k * 9 + c);
+      set.add((br + Math.floor(k / 3)) * 9 + bc + (k % 3));
+    }
+    set.delete(i);
+    return [...set];
+  });
+
+  const popcount = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+
+  // deterministický generátor (mulberry32): stejné číslo = stejná hádanka
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let x = a;
+      x = Math.imul(x ^ (x >>> 15), x | 1);
+      x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function shuffle(arr, rnd) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function generateSolution(rnd) {
+    const g = new Array(81).fill(0);
+    const place = pos => {
+      if (pos === 81) return true;
+      for (const d of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rnd)) {
+        if (PEERS[pos].every(p => g[p] !== d)) {
+          g[pos] = d;
+          if (place(pos + 1)) return true;
+          g[pos] = 0;
+        }
+      }
+      return false;
+    };
+    place(0);
+    return g;
+  }
+
+  // počet řešení (zastaví se na limitu) – hledání vždy v políčku s nejmenší nabídkou
+  function countSolutions(grid, limit) {
+    const g = grid.slice();
+    let count = 0;
+    const search = () => {
+      let pick = -1, pickMask = 0, pickBits = 10;
+      for (let i = 0; i < 81; i++) {
+        if (g[i]) continue;
+        let mask = 0x3fe;
+        for (const p of PEERS[i]) if (g[p]) mask &= ~(1 << g[p]);
+        const bits = popcount(mask);
+        if (bits < pickBits) {
+          pick = i; pickMask = mask; pickBits = bits;
+          if (bits === 0) return;
+        }
+      }
+      if (pick < 0) { count++; return; }
+      for (let d = 1; d <= 9 && count < limit; d++) {
+        if (pickMask & (1 << d)) {
+          g[pick] = d;
+          search();
+          g[pick] = 0;
+        }
+      }
+    };
+    search();
+    return count;
+  }
+
+  // z úplného řešení odebírá čísla, dokud má hádanka jediné řešení
+  function makePuzzle(solution, clues, rnd) {
+    const p = solution.slice();
+    const order = shuffle([...Array(81).keys()], rnd);
+    const target = 81 - clues;
+    let removed = 0;
+    for (const i of order) {
+      if (removed >= target) break;
+      const keep = p[i];
+      p[i] = 0;
+      if (countSolutions(p, 2) === 1) removed++;
+      else p[i] = keep;
+    }
+    return p;
+  }
+
+  function buildPuzzle(seed, level) {
+    const rnd = mulberry32(seed);
+    const solution = generateSolution(rnd);
+    const puzzle = makePuzzle(solution, LEVEL_CLUES[level], rnd);
+    return { solution, puzzle };
+  }
+
+  // Sudoku dne: stejné číslo pro všechny v daný den (podle místního data)
+  function dailySeed(level) {
+    const d = new Date();
+    return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) * 10 + level + 1;
+  }
+  const randomSeed = () => Math.floor(Math.random() * 2000000000) + 1;
+
+  // ---------- stav hry ----------
+  let game = null;
+  const cells = [];
+  const boardEl = $('board');
+  for (let i = 0; i < 81; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cell';
+    b.addEventListener('click', () => {
+      if (!game) return;
+      game.sel = i;
+      renderBoard();
+    });
+    boardEl.appendChild(b);
+    cells.push(b);
+  }
+
+  function readProgress() {
+    try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch (e) { return {}; }
+  }
+
+  function persist() {
+    if (!game) return;
+    const all = readProgress();
+    all[game.id] = { grid: game.grid, notes: game.notes, mistakes: game.mistakes, hints: game.hints, elapsed: game.elapsed, done: game.done };
+    const keys = Object.keys(all);
+    if (keys.length > 40) delete all[keys[0]];
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(all)); } catch (e) {}
+  }
+
+  function startGame(mode, level, seedArg) {
+    const seed = seedArg !== undefined ? seedArg : (mode === 'daily' ? dailySeed(level) : randomSeed());
+    const id = (mode === 'daily' ? 'd' : 'r') + seed;
+    const { solution, puzzle } = buildPuzzle(seed, level);
+    const saved = readProgress()[id];
+    game = {
+      id, mode, level, seed, solution, puzzle,
+      grid: saved ? saved.grid.slice() : puzzle.slice(),
+      notes: saved ? saved.notes.slice() : new Array(81).fill(0),
+      mistakes: saved ? saved.mistakes : 0,
+      hints: saved ? saved.hints : 0,
+      elapsed: saved ? saved.elapsed : 0,
+      done: saved ? !!saved.done : false,
+      sel: -1,
+      notesMode: false,
+      history: []
+    };
+    try { localStorage.setItem(LAST_KEY, JSON.stringify({ mode, level, seed })); } catch (e) {}
+    setStatus('');
+    renderAll();
+  }
+
+  function snapshot() {
+    game.history.push({ grid: game.grid.slice(), notes: game.notes.slice(), mistakes: game.mistakes, hints: game.hints });
+    if (game.history.length > 300) game.history.shift();
+  }
+
+  function afterChange() {
+    if (game.grid.every((v, i) => v === game.solution[i])) game.done = true;
+    persist();
+    renderAll();
+  }
+
+  function setStatus(msg) { $('status').textContent = msg; }
+
+  function setValue(d) {
+    if (!game || game.done) return;
+    if (game.sel < 0) { setStatus(t('noCell')); return; }
+    const i = game.sel;
+    if (game.puzzle[i]) return;
+    if (game.notesMode) {
+      if (game.grid[i]) return;
+      snapshot();
+      game.notes[i] ^= 1 << d;
+    } else {
+      if (game.grid[i] === d) return;
+      snapshot();
+      game.grid[i] = d;
+      game.notes[i] = 0;
+      if (d !== game.solution[i]) game.mistakes++;
+      else for (const p of PEERS[i]) game.notes[p] &= ~(1 << d);
+    }
+    setStatus('');
+    afterChange();
+  }
+
+  function erase() {
+    if (!game || game.done) return;
+    if (game.sel < 0) { setStatus(t('noCell')); return; }
+    const i = game.sel;
+    if (game.puzzle[i] || (!game.grid[i] && !game.notes[i])) return;
+    snapshot();
+    game.grid[i] = 0;
+    game.notes[i] = 0;
+    afterChange();
+  }
+
+  function hint() {
+    if (!game || game.done) return;
+    let i = game.sel;
+    if (i < 0 || game.grid[i] === game.solution[i]) {
+      i = game.grid.findIndex((v, k) => v !== game.solution[k]);
+      if (i < 0) return;
+    }
+    snapshot();
+    game.grid[i] = game.solution[i];
+    game.notes[i] = 0;
+    game.hints++;
+    game.sel = i;
+    for (const p of PEERS[i]) game.notes[p] &= ~(1 << game.solution[i]);
+    setStatus('');
+    afterChange();
+  }
+
+  function undo() {
+    if (!game || !game.history.length) return;
+    const h = game.history.pop();
+    game.grid = h.grid;
+    game.notes = h.notes;
+    game.mistakes = h.mistakes;
+    game.hints = h.hints;
+    game.done = false;
+    afterChange();
+  }
+
+  function toggleNotes() {
+    if (!game) return;
+    game.notesMode = !game.notesMode;
+    renderControls();
+  }
+
+  function moveSel(key) {
+    let r = 4, c = 4;
+    if (game.sel >= 0) { r = Math.floor(game.sel / 9); c = game.sel % 9; }
+    if (key === 'ArrowUp') r = Math.max(0, r - 1);
+    else if (key === 'ArrowDown') r = Math.min(8, r + 1);
+    else if (key === 'ArrowLeft') c = Math.max(0, c - 1);
+    else if (key === 'ArrowRight') c = Math.min(8, c + 1);
+    game.sel = r * 9 + c;
+    renderBoard();
+  }
+
+  // ---------- vykreslení ----------
+  function renderBoard() {
+    if (!game) return;
+    const sel = game.sel;
+    const selVal = sel >= 0 ? game.grid[sel] : 0;
+    const peerSet = sel >= 0 ? new Set(PEERS[sel]) : null;
+    for (let i = 0; i < 81; i++) {
+      const b = cells[i];
+      const r = Math.floor(i / 9), c = i % 9;
+      const v = game.grid[i];
+      const given = game.puzzle[i] !== 0;
+      let cls = 'cell';
+      if (c === 2 || c === 5) cls += ' bx';
+      if (r === 2 || r === 5) cls += ' by';
+      if (c === 8) cls += ' c8';
+      if (r === 8) cls += ' r8';
+      if (given) cls += ' given';
+      else if (v) cls += ' user';
+      if (v && v !== game.solution[i]) cls += ' wrong';
+      if (i === sel) cls += ' sel';
+      else if (peerSet && peerSet.has(i)) cls += ' peer';
+      if (selVal && v === selVal && i !== sel) cls += ' same';
+      if (b.className !== cls) b.className = cls;
+      b.setAttribute('aria-label', t('cell') + ' ' + (r + 1) + ', ' + (c + 1) + (v ? ': ' + v : ''));
+      if (v) {
+        const s = String(v);
+        if (b.textContent !== s) b.textContent = s;
+      } else if (game.notes[i]) {
+        let html = '<span class="notes">';
+        for (let d = 1; d <= 9; d++) html += '<span>' + (((game.notes[i] >> d) & 1) ? d : '') + '</span>';
+        b.innerHTML = html + '</span>';
+      } else if (b.textContent !== '') {
+        b.textContent = '';
+      }
+    }
+  }
+
+  function renderPad() {
+    const counts = new Array(10).fill(0);
+    game.grid.forEach(v => { if (v) counts[v]++; });
+    document.querySelectorAll('#pad [data-d]').forEach(b => {
+      b.classList.toggle('done', counts[Number(b.dataset.d)] >= 9);
+    });
+  }
+
+  function renderControls() {
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === game.mode)));
+    document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.level) === game.level)));
+    $('btn-notes').setAttribute('aria-pressed', String(game.notesMode));
+    $('btn-undo').disabled = game.history.length === 0;
+    const dateText = new Date().toLocaleDateString(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long' });
+    $('dlabel').textContent = (game.mode === 'daily' ? t('dlabelDaily') : t('dlabelRandom')) +
+      ' · ' + t(['lvl0', 'lvl1', 'lvl2'][game.level]) +
+      (game.mode === 'daily' ? ' · ' + dateText : '');
+  }
+
+  function renderInfo() {
+    $('time').textContent = fmt(game.elapsed);
+    $('mistakes').textContent = String(game.mistakes);
+    $('hints').textContent = String(game.hints);
+  }
+
+  function renderBanner() {
+    const b = $('banner');
+    if (!game.done) {
+      b.classList.add('hidden');
+      b.textContent = '';
+      return;
+    }
+    b.classList.remove('hidden');
+    b.textContent = t('solved') + ' ' +
+      fill(t('solvedDetail'), { time: fmt(game.elapsed), mistakes: game.mistakes, hints: game.hints }) + ' ' +
+      t(game.mode === 'daily' ? 'solvedDaily' : 'solvedRandom');
+  }
+
+  function renderAll() {
+    if (!game) return;
+    renderBoard();
+    renderPad();
+    renderControls();
+    renderInfo();
+    renderBanner();
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('metaDesc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    if (game) renderAll();
+  }
+
+  // ---------- ovládání ----------
+  document.querySelectorAll('#pad [data-d]').forEach(b => {
+    b.addEventListener('click', () => setValue(Number(b.dataset.d)));
+  });
+  $('pad-erase').addEventListener('click', erase);
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    if (!game || b.dataset.mode === game.mode) return;
+    startGame(b.dataset.mode, game.level);
+  }));
+  document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => {
+    const lv = Number(b.dataset.level);
+    if (!game || lv === game.level) return;
+    startGame(game.mode, lv);
+  }));
+  $('btn-notes').addEventListener('click', toggleNotes);
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-hint').addEventListener('click', hint);
+  $('btn-new').addEventListener('click', () => startGame('random', game ? game.level : 1));
+
+  document.addEventListener('keydown', e => {
+    if (!game) return;
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) { e.preventDefault(); setValue(Number(e.key)); }
+    else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); erase(); }
+    else if (e.key === 'n' || e.key === 'N') toggleNotes();
+    else if (e.key === 'Escape') { game.sel = -1; renderBoard(); }
+    else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveSel(e.key); }
+  });
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (!LANGS.includes(b.dataset.lang)) return;
+    lang = b.dataset.lang;
+    try { localStorage.setItem('pz-lang', lang); } catch (e) {}
+    applyI18n();
+  }));
+
+  // čas běží jen když hra běží a stránka je vidět
+  setInterval(() => {
+    if (!game || game.done || document.hidden) return;
+    game.elapsed++;
+    $('time').textContent = fmt(game.elapsed);
+    if (game.elapsed % 10 === 0) persist();
+  }, 1000);
+
+  // ---------- start ----------
+  applyI18n();
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem(LAST_KEY)); } catch (e) {}
+  if (last && last.mode === 'random' && Number.isInteger(last.seed) && Number.isInteger(last.level)) {
+    startGame('random', last.level, last.seed);
+  } else {
+    startGame('daily', last && Number.isInteger(last.level) ? last.level : 1);
+  }
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>
