@@ -14,18 +14,23 @@ button{font:inherit}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hidden{display:none !important}
 
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:12px 20px}
-.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:6px 10px 6px 20px}
+@media (max-width:420px){.bar{gap:8px;padding:6px 6px 6px 14px}}
+.bar a.back{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);text-decoration:none;font-size:.95rem}
 .bar a.back:hover{color:var(--ink)}
 .bar .title{font-weight:700;font-size:1.05rem}
-.lang{display:flex;gap:14px}
-.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang{display:flex;gap:2px}
+.lang button{position:relative;background:none;border:0;min-width:40px;min-height:40px;padding:4px 6px;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
 .lang button:hover{color:var(--ink)}
-.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink)}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:7px;height:2px;background:var(--ink)}
 
 main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 12px 28px}
 .info{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:rgba(255,255,255,.75)}
 .info b{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.info{align-items:center}
+.clock{background:none;border:0;padding:0 2px;min-height:40px;font-size:.85rem;color:rgba(255,255,255,.75);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.clock:hover{color:#fff}
 
 .table{width:min(96vw,760px);user-select:none;-webkit-user-select:none}
 .grid7{display:grid;grid-template-columns:repeat(7,var(--cw));column-gap:var(--gap);justify-content:center}
@@ -57,6 +62,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
 .card .kl{font-family:Georgia,"Times New Roman",serif;font-size:calc(var(--cw)*.5);font-weight:400;line-height:1}
 .card .fs{display:block;width:calc(var(--cw)*.2);height:calc(var(--cw)*.2);fill:currentColor}
 .card[data-hidden="1"]{visibility:hidden}
+.card:focus-visible,.recycle:focus-visible{outline:3px solid #ffd34d;outline-offset:1px}
 
 .ghost{position:fixed;left:0;top:0;width:var(--cw);pointer-events:none;z-index:60}
 .ghost .card{cursor:grabbing;box-shadow:0 8px 16px rgba(0,0,0,.3)}
@@ -90,10 +96,11 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
 <main>
   <div class="info">
     <span><span data-i18n="moves">Tahy</span> <b id="moves">0</b></span>
-    <span><span data-i18n="timeLabel">Čas</span> <b id="time">0:00</b></span>
+    <span id="timeBox"><span data-i18n="timeLabel">Čas</span> <b id="time">0:00</b></span>
+    <button type="button" class="clock" id="btn-clock"></button>
   </div>
 
-  <div id="table" class="table">
+  <div id="table" class="table" role="group" data-i18n-aria="tableLabel" aria-label="Hrací stůl">
     <div class="grid7 top">
       <div id="stock" class="slot stock"></div>
       <div id="waste" class="slot waste"></div>
@@ -121,7 +128,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
     <button type="button" id="btn-new" data-i18n="newGame">Nová hra</button>
     <a class="btn" href="solitaire.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
   </div>
-  <p class="help" data-i18n="help">Kartu přetáhněte na místo, nebo na ni klepněte a karta se sama přesune tam, kam může. Kliknutím na zavřený balíček otočíte kartu.</p>
+  <p class="help" data-i18n="help">Kartu přetáhněte na místo, nebo na ni klepněte a karta se sama přesune tam, kam může. Klepnutím na zavřený balíček otočíte kartu.</p>
 </main>
 
 <script>
@@ -139,10 +146,20 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
       newGame: 'Nová hra',
       downloadBtn: 'Stáhnout',
       downloadTitle: 'Uložit hru do počítače pro hraní offline',
-      help: 'Kartu přetáhněte na místo, nebo na ni klepněte a karta se sama přesune tam, kam může. Kliknutím na zavřený balíček otočíte kartu.',
+      help: 'Kartu přetáhněte na místo, nebo na ni klepněte a karta se sama přesune tam, kam může. Klepnutím na zavřený balíček otočíte kartu. Klávesnice: Tab vybírá kartu, Enter ji přesune.',
+      tableLabel: 'Hrací stůl',
+      stockLabel: 'Balíček: otočit další kartu',
+      recycleLabel: 'Balíček je prázdný: obrátit odložené karty',
+      suitS: 'piky', suitH: 'srdce', suitD: 'kára', suitC: 'kříže',
+      wasteOf: 'odložená karta',
+      foundOf: 'základna',
+      colOf: 'sloupec {n}',
+      clockHide: 'Skrýt čas',
+      clockShow: 'Ukázat čas',
+      wonDetailNoTime: 'Počet tahů: {moves}.',
       noMove: 'Tuto kartu sem nelze položit.',
       won: 'Hotovo!',
-      wonDetail: 'Vyhráli jste za {time} a {moves} tahů.'
+      wonDetail: 'Čas {time}, počet tahů: {moves}.'
     },
     en: {
       pageTitle: 'Solitaire – 365PlayZone',
@@ -156,10 +173,20 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
       newGame: 'New game',
       downloadBtn: 'Download',
       downloadTitle: 'Save the game to your computer to play offline',
-      help: 'Drag a card to where it goes, or tap it and it moves to the best spot. Tap the face-down pile to turn a card.',
+      help: 'Drag a card to where it goes, or tap it and it moves to the best spot. Tap the face-down pile to turn a card. Keyboard: Tab picks a card, Enter moves it.',
+      tableLabel: 'Card table',
+      stockLabel: 'Stock: turn the next card',
+      recycleLabel: 'Stock is empty: turn the waste pile over',
+      suitS: 'spades', suitH: 'hearts', suitD: 'diamonds', suitC: 'clubs',
+      wasteOf: 'waste pile',
+      foundOf: 'foundation',
+      colOf: 'column {n}',
+      clockHide: 'Hide time',
+      clockShow: 'Show time',
+      wonDetailNoTime: 'Moves: {moves}.',
       noMove: 'This card can’t go there.',
       won: 'Solved!',
-      wonDetail: 'You finished in {time} and {moves} moves.'
+      wonDetail: 'Time {time}, moves: {moves}.'
     },
     vi: {
       pageTitle: 'Solitaire – 365PlayZone',
@@ -173,15 +200,28 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
       newGame: 'Ván mới',
       downloadBtn: 'Tải xuống',
       downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
-      help: 'Kéo lá bài đến vị trí mong muốn, hoặc chạm vào lá bài để nó tự chuyển đến vị trí phù hợp. Chạm vào cọc bài úp để lật bài.',
+      help: 'Kéo lá bài đến vị trí mong muốn, hoặc chạm vào lá bài để nó tự chuyển đến vị trí phù hợp. Chạm vào cọc bài úp để lật bài. Bàn phím: Tab chọn lá bài, Enter di chuyển.',
+      tableLabel: 'Bàn chơi bài',
+      stockLabel: 'Cọc bài úp: lật lá tiếp theo',
+      recycleLabel: 'Cọc bài đã hết: lật lại các lá đã bỏ',
+      suitS: 'bích', suitH: 'cơ', suitD: 'rô', suitC: 'chuồn',
+      wasteOf: 'lá vừa lật',
+      foundOf: 'ô xếp bài',
+      colOf: 'cột {n}',
+      clockHide: 'Ẩn thời gian',
+      clockShow: 'Hiện thời gian',
+      wonDetailNoTime: 'Số nước đi: {moves}.',
       noMove: 'Lá bài không thể đặt vào đó.',
       won: 'Hoàn thành!',
-      wonDetail: 'Bạn hoàn thành sau {time} với {moves} nước đi.'
+      wonDetail: 'Thời gian {time}, số nước đi: {moves}.'
     }
   };
 
   const LANGS = ['cs', 'en', 'vi'];
   const STATE_KEY = 'pz-solitaire-state';
+  const CLOCK_KEY = 'pz-clock';   // '0' = hráč si čas skryl (platí pro všechny hry)
+  let showClock = true;
+  try { showClock = localStorage.getItem(CLOCK_KEY) !== '0'; } catch (e) {}
   const SUITS = ['S', 'H', 'D', 'C'];
   const FI = { S: 0, H: 1, D: 2, C: 3 };
   const RANK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -396,12 +436,17 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
     if (src.type === 'stock') { drawStock(); return; }
     const g = groupOf(src);
     if (!g) return;
+    // karta na základně už je doma: klepnutí ji nevrací (přetáhnout ji zpět jde)
+    if (src.type === 'found') return;
     if (g.length === 1) {
       for (let f = 0; f < 4; f++) {
         if (apply(src, { type: 'found', f })) { render(); return; }
       }
     }
+    // král ležící na dně sloupce by se jen stěhoval mezi prázdnými sloupci
+    const baseKing = src.type === 'tab' && src.idx === 0;
     for (let c = 0; c < 7; c++) {
+      if (baseKing && !st.tab[c].length) continue;
       if (apply(src, { type: 'tab', col: c })) { render(); return; }
     }
     notice(t('noMove'));
@@ -431,8 +476,17 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
     return el;
   }
 
+  // karta, na kterou jde klepnout, je dosažitelná i klávesnicí a má slovní popis
+  function reach(el, label) {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', label);
+  }
+  const cardName = card => RANK[card.r] + ' ' + t('suit' + card.s);
+
   function render() {
     if (!st) return;
+    const keep = table.contains(document.activeElement) ? document.activeElement.dataset.src : null;
     layout();
     const stockEl = $('stock'), wasteEl = $('waste');
     stockEl.innerHTML = '';
@@ -440,17 +494,20 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
     if (st.stock.length) {
       const c = makeCard(st.stock[st.stock.length - 1]);
       c.dataset.src = 'stock';
+      reach(c, t('stockLabel'));
       stockEl.appendChild(c);
     } else {
       const r = document.createElement('div');
       r.className = 'recycle';
       r.dataset.src = 'stock';
       r.innerHTML = '<svg class="rc" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+      reach(r, t('recycleLabel'));
       stockEl.appendChild(r);
     }
     if (st.waste.length) {
       const c = makeCard(st.waste[st.waste.length - 1]);
       c.dataset.src = 'waste';
+      reach(c, cardName(st.waste[st.waste.length - 1]) + ', ' + t('wasteOf'));
       wasteEl.appendChild(c);
     }
     for (let f = 0; f < 4; f++) {
@@ -460,6 +517,8 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
       if (pile.length) {
         const c = makeCard(pile[pile.length - 1]);
         c.dataset.src = 'found:' + f;
+        c.setAttribute('role', 'img');
+        c.setAttribute('aria-label', cardName(pile[pile.length - 1]) + ', ' + t('foundOf'));
         slot.appendChild(c);
       } else {
         slot.innerHTML = use(SUITS[f], 'ph');
@@ -472,7 +531,10 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
       st.tab[c].forEach((card, i) => {
         const el = makeCard(card);
         el.style.top = y + 'px';
-        if (card.up) el.dataset.src = 'tab:' + c + ':' + i;
+        if (card.up) {
+          el.dataset.src = 'tab:' + c + ':' + i;
+          reach(el, cardName(card) + ', ' + fill(t('colOf'), { n: c + 1 }));
+        }
         colEl.appendChild(el);
         y += card.up ? OFF_UP : OFF_DOWN;
       });
@@ -480,13 +542,20 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
     }
     $('moves').textContent = String(st.moves);
     $('time').textContent = fmt(st.elapsed);
-    $('btn-undo').disabled = st.history.length === 0;
+    $('btn-undo').disabled = st.history.length === 0 || st.won;
+    $('timeBox').classList.toggle('hidden', !showClock);
+    $('btn-clock').textContent = t(showClock ? 'clockHide' : 'clockShow');
     if (st.won) {
       banner.classList.remove('hidden');
-      banner.textContent = t('won') + ' ' + fill(t('wonDetail'), { time: fmt(st.elapsed), moves: st.moves });
+      banner.textContent = t('won') + ' ' + fill(t(showClock ? 'wonDetail' : 'wonDetailNoTime'), { time: fmt(st.elapsed), moves: st.moves });
     } else {
       banner.classList.add('hidden');
       banner.textContent = '';
+    }
+    // po překreslení vrátit fokus tam, kde byl (jinak by klávesnice začínala pokaždé od začátku)
+    if (keep) {
+      const back = table.querySelector('[data-src="' + keep + '"][tabindex]') || table.querySelector('[data-src="stock"]');
+      if (back) back.focus({ preventScroll: true });
     }
   }
 
@@ -574,6 +643,19 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
   });
 
   // ---------- ovládání a čas ----------
+  table.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('[data-src]');
+    const src = el && parseRef(el.dataset.src);
+    if (!src) return;
+    e.preventDefault();
+    tap(src);
+  });
+  $('btn-clock').addEventListener('click', () => {
+    showClock = !showClock;
+    try { localStorage.setItem(CLOCK_KEY, showClock ? '1' : '0'); } catch (e) {}
+    render();
+  });
   $('btn-undo').addEventListener('click', undo);
   $('btn-new').addEventListener('click', () => { newDeal(); });
   document.addEventListener('keydown', e => {
@@ -582,7 +664,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
   window.addEventListener('resize', () => { if (st) render(); });
 
   setInterval(() => {
-    if (!st || st.won || document.hidden) return;
+    if (!st || st.won || document.hidden || (!st.moves && !st.history.length)) return;
     st.elapsed++;
     $('time').textContent = fmt(st.elapsed);
     if (st.elapsed % 10 === 0) save();
@@ -615,7 +697,9 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;paddi
 })();
 </script>
 <script>
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+// stažená hra (otevřená jako soubor) nemá vedle sebe úvod: odkaz zpět vede na web a service worker se neregistruje
+if (location.protocol === 'file:') document.querySelectorAll('a.back').forEach(a => { a.href = 'https://365playzone.com/'; });
+else if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
 </script>
 </body>
 </html>

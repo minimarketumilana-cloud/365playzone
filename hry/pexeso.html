@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pexeso – 365PlayZone</title>
 <meta name="description" content="Pexeso zdarma v prohlížeči. Najděte všechny stejné dvojice karet v co nejmenším počtu tahů.">
 <meta name="theme-color" content="#161a22">
@@ -14,17 +14,21 @@ button{font:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none !important}
 
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px}
-.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:6px 10px 6px 20px}
+@media (max-width:420px){.bar{gap:8px;padding:6px 6px 6px 14px}}
+.bar a.back{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);text-decoration:none;font-size:.95rem}
 .bar a.back:hover{color:var(--ink)}
 .bar .title{font-weight:700;font-size:1.05rem}
-.lang{display:flex;gap:14px}
-.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang{display:flex;gap:2px}
+.lang button{position:relative;background:none;border:0;min-width:40px;min-height:40px;padding:4px 6px;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
 .lang button:hover{color:var(--ink)}
-.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink)}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:7px;height:2px;background:var(--ink)}
 
 main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 16px 32px;text-align:center}
-.stats{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--muted)}
+.stats{display:flex;gap:6px 28px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:.95rem;color:var(--muted)}
+.clock{background:none;border:0;padding:0 2px;min-height:40px;font-size:.85rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.clock:hover{color:var(--ink)}
 .stats b{color:var(--ink);font-size:1.1rem;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
 
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
@@ -34,14 +38,14 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 
 .board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(6px,1.4vw,10px);width:min(92vw,560px,calc(var(--cols) * 104px))}
 .card{display:block;width:100%;aspect-ratio:3/4;padding:0;border:0;background:none;cursor:pointer;perspective:800px;border-radius:8px}
-.card:disabled{cursor:default}
+.card[aria-disabled="true"]{cursor:default}
 .card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .inner{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .4s ease}
 .card.flipped .inner,.card.matched .inner{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:8px;border:1px solid var(--line);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
 .cback{background:var(--ink);border-color:var(--ink)}
 .cback::after{content:"";position:absolute;inset:9%;border:1px solid rgba(255,255,255,.22);border-radius:5px}
-.card:not(:disabled):hover .cback{border-color:#3a4150}
+.card:not([aria-disabled="true"]):hover .cback{border-color:#3a4150}
 .front{transform:rotateY(180deg);background:var(--card)}
 .front svg{width:52%;height:52%;display:block}
 .card.matched .front{background:#eef5f2;border-color:#cfe3dc}
@@ -66,17 +70,18 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 <main>
   <div class="stats">
     <span><span data-i18n="moves">Tahy</span> <b id="moves">0</b></span>
-    <span><span data-i18n="time">Čas</span> <b id="time">0:00</b></span>
+    <span id="timeBox"><span data-i18n="time">Čas</span> <b id="time">0:00</b></span>
     <span><span data-i18n="best">Nejlepší</span> <b id="best">–</b></span>
+    <button type="button" class="clock" id="btn-clock"></button>
   </div>
   <div class="levels row" role="group" data-i18n-aria="levelLabel" aria-label="Obtížnost">
     <button type="button" data-level="0" data-i18n="lvl0">4 × 4</button>
     <button type="button" data-level="1" data-i18n="lvl1">4 × 6</button>
     <button type="button" data-level="2" data-i18n="lvl2">6 × 6</button>
   </div>
-  <div id="board" class="board" data-i18n-aria="boardLabel" aria-label="Herní plocha"></div>
+  <div id="board" class="board" role="group" data-i18n-aria="boardLabel" aria-label="Herní plocha"></div>
   <div id="done" class="done hidden" role="status" aria-live="polite"><b data-i18n="doneTitle">Hotovo!</b> <span id="doneSub"></span></div>
-  <p class="help" data-i18n="help">Otočte dvě karty a najděte stejnou dvojici. Vyhrajete s co nejmenším počtem tahů.</p>
+  <p class="help" data-i18n="help">Otočte dvě karty a najděte stejnou dvojici. Čím méně tahů, tím lépe.</p>
   <div class="row">
     <button type="button" id="restart" data-i18n="newGame">Nová hra</button>
     <a class="btn" href="pexeso.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
@@ -94,15 +99,22 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
       name: 'Pexeso',
       moves: 'Tahy',
       time: 'Čas',
-      best: 'Nejlepší',
-      levelLabel: 'Obtížnost',
+      best: 'Nejméně tahů',
+      levelLabel: 'Velikost plochy',
       lvl0: '4 × 4', lvl1: '4 × 6', lvl2: '6 × 6',
       cardLabel: 'Karta',
+      hiddenCard: 'zakrytá',
+      foundCard: 'nalezená dvojice',
+      shapes: ['kruh', 'čtverec', 'trojúhelník', 'kosočtverec', 'kříž', 'půlkruh'],
+      colors: ['zelený', 'oranžový', 'modrý'],
       boardLabel: 'Herní plocha',
       doneTitle: 'Hotovo!',
       doneSub: 'Tahů: {m}, čas: {t}',
+      doneSubNoTime: 'Tahů: {m}',
       record: 'Nový rekord',
-      help: 'Otočte dvě karty a najděte stejnou dvojici. Vyhrajete s co nejmenším počtem tahů.',
+      clockHide: 'Skrýt čas',
+      clockShow: 'Ukázat čas',
+      help: 'Otočte dvě karty a najděte stejnou dvojici. Čím méně tahů, tím lépe.',
       newGame: 'Nová hra',
       downloadBtn: 'Stáhnout',
       downloadTitle: 'Uložit hru do počítače pro hraní offline'
@@ -115,15 +127,22 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
       name: 'Memory',
       moves: 'Moves',
       time: 'Time',
-      best: 'Best',
-      levelLabel: 'Difficulty',
+      best: 'Fewest moves',
+      levelLabel: 'Board size',
       lvl0: '4 × 4', lvl1: '4 × 6', lvl2: '6 × 6',
       cardLabel: 'Card',
+      hiddenCard: 'face down',
+      foundCard: 'pair found',
+      shapes: ['circle', 'square', 'triangle', 'diamond', 'cross', 'semicircle'],
+      colors: ['green', 'orange', 'blue'],
       boardLabel: 'Game board',
       doneTitle: 'Done!',
       doneSub: 'Moves: {m}, time: {t}',
+      doneSubNoTime: 'Moves: {m}',
       record: 'New record',
-      help: 'Flip two cards and find a matching pair. Win with as few moves as possible.',
+      clockHide: 'Hide time',
+      clockShow: 'Show time',
+      help: 'Flip two cards and find a matching pair. The fewer moves, the better.',
       newGame: 'New game',
       downloadBtn: 'Download',
       downloadTitle: 'Save the game to your computer to play offline'
@@ -136,15 +155,22 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
       name: 'Ghi nhớ',
       moves: 'Lượt',
       time: 'Thời gian',
-      best: 'Kỷ lục',
-      levelLabel: 'Độ khó',
+      best: 'Ít lượt nhất',
+      levelLabel: 'Kích thước bàn',
       lvl0: '4 × 4', lvl1: '4 × 6', lvl2: '6 × 6',
       cardLabel: 'Thẻ',
+      hiddenCard: 'đang úp',
+      foundCard: 'đã tìm thấy cặp',
+      shapes: ['hình tròn', 'hình vuông', 'hình tam giác', 'hình thoi', 'hình chữ thập', 'hình bán nguyệt'],
+      colors: ['xanh lá', 'cam', 'xanh dương'],
       boardLabel: 'Khu vực chơi',
       doneTitle: 'Hoàn thành!',
       doneSub: 'Lượt: {m}, thời gian: {t}',
+      doneSubNoTime: 'Lượt: {m}',
       record: 'Kỷ lục mới',
-      help: 'Lật hai thẻ và tìm cặp giống nhau. Thắng với số lượt ít nhất.',
+      clockHide: 'Ẩn thời gian',
+      clockShow: 'Hiện thời gian',
+      help: 'Lật hai thẻ và tìm cặp giống nhau. Càng ít lượt càng tốt.',
       newGame: 'Ván mới',
       downloadBtn: 'Tải xuống',
       downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng'
@@ -166,6 +192,9 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
   const SYMBOL_COUNT = SHAPES.length * COLORS.length;
   const LANG_KEY = 'pz-lang';
   const LEVEL_KEY = 'pz-pexeso-level';
+  const CLOCK_KEY = 'pz-clock';   // '0' = hráč si čas skryl (platí pro všechny hry)
+  let showClock = true;
+  try { showClock = localStorage.getItem(CLOCK_KEY) !== '0'; } catch (e) {}
 
   function pickLang() {
     let saved = null;
@@ -233,12 +262,29 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
     $('time').textContent = fmt(done ? finalSec : elapsed());
     const b = bestOf(level);
     $('best').textContent = b ? String(b) : '–';
+    $('timeBox').classList.toggle('hidden', !showClock);
+    $('btn-clock').textContent = t(showClock ? 'clockHide' : 'clockShow');
+  }
+
+  // popisek pro čtečky: zakrytá karta neprozradí symbol, otočená ho řekne slovy
+  function labelCard(i) {
+    const el = board.children[i];
+    if (!el) return;
+    const open = el.classList.contains('flipped') || el.classList.contains('matched');
+    let text = t('cardLabel') + ' ' + (i + 1) + ': ';
+    if (!open) text += t('hiddenCard');
+    else {
+      const sym = deck[i];
+      text += t('shapes')[sym % SHAPES.length] + ', ' + t('colors')[Math.floor(sym / SHAPES.length)];
+      if (el.classList.contains('matched')) text += ' (' + t('foundCard') + ')';
+    }
+    el.setAttribute('aria-label', text);
   }
 
   function renderDone() {
     const box = $('done');
     if (!done) { box.classList.add('hidden'); return; }
-    let text = fill(t('doneSub'), { m: moves, t: fmt(finalSec) });
+    let text = fill(t(showClock ? 'doneSub' : 'doneSubNoTime'), { m: moves, t: fmt(finalSec) });
     if (lastRecord) text += ' · ' + t('record');
     $('doneSub').textContent = text;
     box.classList.remove('hidden');
@@ -296,6 +342,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
     if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
     if (!clockId && !startedAt) startClock();
     el.classList.add('flipped');
+    labelCard(i);
     open.push(i);
     if (open.length < 2) return;
 
@@ -304,7 +351,10 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
     const [a, b] = open;
     const elA = board.children[a], elB = board.children[b];
     if (deck[a] === deck[b]) {
-      [elA, elB].forEach(c => { c.classList.add('matched'); c.disabled = true; });
+      // aria-disabled místo disabled: karta zůstane dosažitelná klávesnicí a neztratí se fokus
+      [elA, elB].forEach(c => { c.classList.add('matched'); c.setAttribute('aria-disabled', 'true'); });
+      labelCard(a);
+      labelCard(b);
       open = [];
       matches++;
       if (matches === deck.length / 2) finish();
@@ -313,6 +363,8 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
       flipTimer = setTimeout(() => {
         elA.classList.remove('flipped');
         elB.classList.remove('flipped');
+        labelCard(a);
+        labelCard(b);
         open = [];
         lock = false;
       }, 900);
@@ -329,7 +381,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
     document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
     document.querySelectorAll('[data-level]').forEach(b => { b.setAttribute('aria-pressed', String(Number(b.dataset.level) === level)); });
-    board.querySelectorAll('.card').forEach((c, i) => { c.setAttribute('aria-label', t('cardLabel') + ' ' + (i + 1)); });
+    board.querySelectorAll('.card').forEach((c, i) => labelCard(i));
     updateStats();
     renderDone();
   }
@@ -355,13 +407,34 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
     applyI18n();
   });
 
+  $('btn-clock').addEventListener('click', () => {
+    showClock = !showClock;
+    try { localStorage.setItem(CLOCK_KEY, showClock ? '1' : '0'); } catch (e) {}
+    updateStats();
+    renderDone();
+  });
+
+  // šipky posouvají fokus po kartách (Tab funguje dál)
+  board.addEventListener('keydown', e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -LEVELS[level].cols, ArrowDown: LEVELS[level].cols }[e.key];
+    if (!step) return;
+    const i = Array.prototype.indexOf.call(board.children, document.activeElement);
+    if (i < 0) return;
+    const cols = LEVELS[level].cols;
+    if ((e.key === 'ArrowLeft' && i % cols === 0) || (e.key === 'ArrowRight' && i % cols === cols - 1)) return;
+    const next = board.children[i + step];
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+
   // ---------- start ----------
   reset();
   applyI18n();
 })();
 </script>
 <script>
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+// stažená hra (otevřená jako soubor) nemá vedle sebe úvod: odkaz zpět vede na web a service worker se neregistruje
+if (location.protocol === 'file:') document.querySelectorAll('a.back').forEach(a => { a.href = 'https://365playzone.com/'; });
+else if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
 </script>
 </body>
 </html>

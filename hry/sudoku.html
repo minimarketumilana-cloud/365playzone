@@ -14,22 +14,27 @@ button{font:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none !important}
 
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px}
-.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:6px 10px 6px 20px}
+@media (max-width:420px){.bar{gap:8px;padding:6px 6px 6px 14px}}
+.bar a.back{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);text-decoration:none;font-size:.95rem}
 .bar a.back:hover{color:var(--ink)}
 .bar .title{font-weight:700;font-size:1.05rem}
-.lang{display:flex;gap:14px}
-.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang{display:flex;gap:2px}
+.lang button{position:relative;background:none;border:0;min-width:40px;min-height:40px;padding:4px 6px;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
 .lang button:hover{color:var(--ink)}
-.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink)}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:7px;height:2px;background:var(--ink)}
 
 main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 16px 32px}
 .tabs{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;border-bottom:1px solid var(--line)}
-.tabs button{background:none;border:0;padding:8px 0;margin-bottom:-1px;font-size:.95rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button{background:none;border:0;min-height:40px;padding:8px 0;margin-bottom:-1px;font-size:.95rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .info{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--muted)}
 .info b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.info{align-items:center}
+.clock{background:none;border:0;padding:0 2px;min-height:40px;font-size:.85rem;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.clock:hover{color:var(--ink)}
 .dlabel{margin:0;font-size:.9rem;color:var(--muted);text-align:center}
 
 .board{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,440px);aspect-ratio:1/1;background:var(--card);border:2px solid var(--ink);touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -87,13 +92,14 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
     <button type="button" data-level="2" data-i18n="lvl2">Těžké</button>
   </div>
   <div class="info">
-    <span><span data-i18n="timeLabel">Čas</span> <b id="time">0:00</b></span>
+    <span id="timeBox"><span data-i18n="timeLabel">Čas</span> <b id="time">0:00</b></span>
     <span><span data-i18n="mistakesLabel">Chyby</span> <b id="mistakes">0</b></span>
     <span><span data-i18n="hintsLabel">Nápovědy</span> <b id="hints">0</b></span>
+    <button type="button" class="clock" id="btn-clock"></button>
   </div>
   <p class="dlabel" id="dlabel"></p>
-  <div id="board" class="board"></div>
-  <div class="pad" id="pad">
+  <div id="board" class="board" role="group" data-i18n-aria="boardLabel" aria-label="Hrací plocha"></div>
+  <div class="pad" id="pad" role="group" data-i18n-aria="padLabel" aria-label="Čísla">
     <button type="button" data-d="1">1</button>
     <button type="button" data-d="2">2</button>
     <button type="button" data-d="3">3</button>
@@ -112,7 +118,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
   </div>
   <p class="status" id="status" aria-live="polite"></p>
   <p class="banner hidden" id="banner" role="status" aria-live="polite"></p>
-  <p class="help" data-i18n="help">Vyberte políčko a pak číslo. Klávesy 1–9 zapisují čísla, N zapne poznámky, Backspace smaže číslo.</p>
+  <p class="help" data-i18n="help">Vyberte políčko a pak číslo. Klávesnice: šipky vybírají políčko, 1–9 zapisují čísla, N zapne poznámky, Backspace smaže číslo.</p>
   <div class="row">
     <button type="button" id="btn-new" data-i18n="newGame">Nová hra</button>
     <a class="btn" href="sudoku.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
@@ -145,7 +151,14 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
       newGame: 'Nová hra',
       downloadBtn: 'Stáhnout',
       downloadTitle: 'Uložit hru do počítače pro hraní offline',
-      help: 'Vyberte políčko a pak číslo. Klávesy 1–9 zapisují čísla, N zapne poznámky, Backspace smaže číslo.',
+      help: 'Vyberte políčko a pak číslo. Klávesnice: šipky vybírají políčko, 1–9 zapisují čísla, N zapne poznámky, Backspace smaže číslo.',
+      boardLabel: 'Hrací plocha',
+      padLabel: 'Čísla',
+      clockHide: 'Skrýt čas',
+      clockShow: 'Ukázat čas',
+      given: 'zadáno',
+      empty: 'prázdné',
+      solvedDetailNoTime: 'Chyby {mistakes}, nápovědy {hints}.',
       dlabelDaily: 'Dnešní hádanka',
       dlabelRandom: 'Náhodná hádanka',
       cell: 'Políčko',
@@ -178,7 +191,14 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
       newGame: 'New game',
       downloadBtn: 'Download',
       downloadTitle: 'Save the game to your computer to play offline',
-      help: 'Select a cell, then a number. Keys 1–9 enter a number, N toggles notes, Backspace erases.',
+      help: 'Select a cell, then a number. Keyboard: arrow keys pick a cell, 1–9 enter a number, N toggles notes, Backspace erases.',
+      boardLabel: 'Game board',
+      padLabel: 'Numbers',
+      clockHide: 'Hide time',
+      clockShow: 'Show time',
+      given: 'given',
+      empty: 'empty',
+      solvedDetailNoTime: 'Mistakes {mistakes}, hints {hints}.',
       dlabelDaily: 'Today’s puzzle',
       dlabelRandom: 'Random puzzle',
       cell: 'Cell',
@@ -211,7 +231,14 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
       newGame: 'Ván mới',
       downloadBtn: 'Tải xuống',
       downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
-      help: 'Chọn một ô rồi chọn số. Phím 1–9 nhập số, phím N bật ghi chú, Backspace để xóa.',
+      help: 'Chọn một ô rồi chọn số. Bàn phím: phím mũi tên chọn ô, phím 1–9 nhập số, phím N bật ghi chú, Backspace để xóa.',
+      boardLabel: 'Khu vực chơi',
+      padLabel: 'Các số',
+      clockHide: 'Ẩn thời gian',
+      clockShow: 'Hiện thời gian',
+      given: 'cho sẵn',
+      empty: 'trống',
+      solvedDetailNoTime: 'Lỗi {mistakes}, gợi ý {hints}.',
       dlabelDaily: 'Câu đố hôm nay',
       dlabelRandom: 'Câu đố ngẫu nhiên',
       cell: 'Ô',
@@ -228,6 +255,9 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
   const LEVEL_CLUES = [38, 30, 24];
   const LAST_KEY = 'pz-sudoku-last';
   const PROGRESS_KEY = 'pz-sudoku-progress';
+  const CLOCK_KEY = 'pz-clock';   // '0' = hráč si čas skryl (platí pro všechny hry)
+  let showClock = true;
+  try { showClock = localStorage.getItem(CLOCK_KEY) !== '0'; } catch (e) {}
 
   function pickLang() {
     let saved = null;
@@ -372,6 +402,12 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
       game.sel = i;
       renderBoard();
     });
+    // Tab na plochu vybere políčko stejně jako klepnutí
+    b.addEventListener('focus', () => {
+      if (!game || game.sel === i) return;
+      game.sel = i;
+      renderBoard();
+    });
     boardEl.appendChild(b);
     cells.push(b);
   }
@@ -499,6 +535,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
     else if (key === 'ArrowRight') c = Math.min(8, c + 1);
     game.sel = r * 9 + c;
     renderBoard();
+    cells[game.sel].focus();
   }
 
   // ---------- vykreslení ----------
@@ -524,7 +561,9 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
       else if (peerSet && peerSet.has(i)) cls += ' peer';
       if (selVal && v === selVal && i !== sel) cls += ' same';
       if (b.className !== cls) b.className = cls;
-      b.setAttribute('aria-label', t('cell') + ' ' + (r + 1) + ', ' + (c + 1) + (v ? ': ' + v : ''));
+      // na plochu se dá dojít jedním Tab, uvnitř se chodí šipkami
+      b.tabIndex = i === (sel >= 0 ? sel : 40) ? 0 : -1;
+      b.setAttribute('aria-label', t('cell') + ' ' + (r + 1) + ', ' + (c + 1) + ': ' + (v ? v + (given ? ' (' + t('given') + ')' : '') : t('empty')));
       if (v) {
         const s = String(v);
         if (b.textContent !== s) b.textContent = s;
@@ -551,6 +590,8 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
     document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.level) === game.level)));
     $('btn-notes').setAttribute('aria-pressed', String(game.notesMode));
     $('btn-undo').disabled = game.history.length === 0;
+    $('timeBox').classList.toggle('hidden', !showClock);
+    $('btn-clock').textContent = t(showClock ? 'clockHide' : 'clockShow');
     const dateText = new Date().toLocaleDateString(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long' });
     $('dlabel').textContent = (game.mode === 'daily' ? t('dlabelDaily') : t('dlabelRandom')) +
       ' · ' + t(['lvl0', 'lvl1', 'lvl2'][game.level]) +
@@ -572,7 +613,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
     }
     b.classList.remove('hidden');
     b.textContent = t('solved') + ' ' +
-      fill(t('solvedDetail'), { time: fmt(game.elapsed), mistakes: game.mistakes, hints: game.hints }) + ' ' +
+      fill(t(showClock ? 'solvedDetail' : 'solvedDetailNoTime'), { time: fmt(game.elapsed), mistakes: game.mistakes, hints: game.hints }) + ' ' +
       t(game.mode === 'daily' ? 'solvedDaily' : 'solvedRandom');
   }
 
@@ -615,6 +656,11 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
   $('btn-undo').addEventListener('click', undo);
   $('btn-hint').addEventListener('click', hint);
   $('btn-new').addEventListener('click', () => startGame('random', game ? game.level : 1));
+  $('btn-clock').addEventListener('click', () => {
+    showClock = !showClock;
+    try { localStorage.setItem(CLOCK_KEY, showClock ? '1' : '0'); } catch (e) {}
+    renderAll();
+  });
 
   document.addEventListener('keydown', e => {
     if (!game) return;
@@ -626,7 +672,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
     else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); erase(); }
     else if (e.key === 'n' || e.key === 'N') toggleNotes();
     else if (e.key === 'Escape') { game.sel = -1; renderBoard(); }
-    else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveSel(e.key); }
+    else if (e.key.startsWith('Arrow') && (e.target === document.body || boardEl.contains(e.target))) { e.preventDefault(); moveSel(e.key); }
   });
 
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
@@ -656,7 +702,9 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;paddi
 })();
 </script>
 <script>
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+// stažená hra (otevřená jako soubor) nemá vedle sebe úvod: odkaz zpět vede na web a service worker se neregistruje
+if (location.protocol === 'file:') document.querySelectorAll('a.back').forEach(a => { a.href = 'https://365playzone.com/'; });
+else if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
 </script>
 </body>
 </html>

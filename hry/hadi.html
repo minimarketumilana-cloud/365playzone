@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Had – 365PlayZone</title>
 <meta name="description" content="Had zdarma v prohlížeči. Sbírejte zboží z regálů a nenarazte do zdi ani do sebe.">
 <meta name="theme-color" content="#161a22">
@@ -14,14 +14,16 @@ button{font:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none !important}
 
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px}
-.bar a.back{color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:6px 10px 6px 20px}
+@media (max-width:420px){.bar{gap:8px;padding:6px 6px 6px 14px}}
+.bar a.back{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);text-decoration:none;font-size:.95rem}
 .bar a.back:hover{color:var(--ink)}
 .bar .title{font-weight:700;font-size:1.05rem}
-.lang{display:flex;gap:14px}
-.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang{display:flex;gap:2px}
+.lang button{position:relative;background:none;border:0;min-width:40px;min-height:40px;padding:4px 6px;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
 .lang button:hover{color:var(--ink)}
-.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink)}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:7px;height:2px;background:var(--ink)}
 
 main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 16px 32px;text-align:center}
 .stats{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--muted)}
@@ -39,7 +41,9 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
 .row button,.btn{font-weight:600;font-size:.95rem;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .row button:hover,.btn:hover{border-color:var(--ink)}
+.row button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
 .help{margin:0;max-width:460px;color:var(--muted);font-size:.9rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -58,15 +62,17 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
     <span><span data-i18n="score">Skóre</span> <b id="score">0</b></span>
     <span><span data-i18n="best">Nejlepší</span> <b id="best">0</b></span>
   </div>
-  <canvas id="game" width="400" height="400" data-i18n-aria="boardLabel" aria-label="Hrací plocha"></canvas>
+  <canvas id="game" width="400" height="400" role="img" data-i18n-aria="boardLabel" aria-label="Hrací plocha"></canvas>
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
   <div class="dpad" role="group" data-i18n-aria="dirLabel" aria-label="Směr">
     <button type="button" class="u" data-dir="0,-1" data-i18n-aria="up" aria-label="Nahoru"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1 9 8H1z"/></svg></button>
     <button type="button" class="l" data-dir="-1,0" data-i18n-aria="left" aria-label="Doleva"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5 8 1v8z"/></svg></button>
     <button type="button" class="d" data-dir="0,1" data-i18n-aria="down" aria-label="Dolů"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 9 1 2h8z"/></svg></button>
     <button type="button" class="r" data-dir="1,0" data-i18n-aria="right" aria-label="Doprava"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M9 5 2 1v8z"/></svg></button>
   </div>
-  <p class="help" data-i18n="help">Ovládání: šipky nebo WASD. Na telefonu přejeďte prstem po hře. Mezerník nebo P = pauza.</p>
+  <p class="help" id="help"></p>
   <div class="row">
+    <button type="button" id="pause" data-i18n="pauseBtn">Pauza</button>
     <button type="button" id="restart" data-i18n="newGame">Nová hra</button>
     <a class="btn" href="hadi.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
   </div>
@@ -84,11 +90,18 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
       score: 'Skóre',
       best: 'Nejlepší',
       ready: 'Stiskněte šipku nebo mezerník',
+      readyTouch: 'Klepněte nebo přejeďte prstem',
       paused: 'Pauza',
       pausedSub: 'Mezerníkem pokračujete',
+      pausedSubTouch: 'Klepnutím pokračujete',
       over: 'Konec hry',
       overSub: 'Nasbíráno kusů: {n}. Mezerník = nová hra',
-      help: 'Ovládání: šipky nebo WASD. Na telefonu přejeďte prstem po hře. Mezerník nebo P = pauza.',
+      overSubTouch: 'Nasbíráno kusů: {n}. Klepnutím začnete znovu',
+      full: 'Plný košík!',
+      pauseBtn: 'Pauza',
+      resumeBtn: 'Pokračovat',
+      help: 'Ovládání: šipky nebo WASD. Mezerník nebo P = pauza.',
+      helpTouch: 'Přejeďte prstem po hře, nebo použijte šipky pod ní.',
       newGame: 'Nová hra',
       downloadBtn: 'Stáhnout',
       downloadTitle: 'Uložit hru do počítače pro hraní offline',
@@ -105,11 +118,18 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
       score: 'Score',
       best: 'Best',
       ready: 'Press an arrow key or space',
+      readyTouch: 'Tap or swipe to start',
       paused: 'Paused',
       pausedSub: 'Press space to continue',
+      pausedSubTouch: 'Tap to continue',
       over: 'Game over',
       overSub: 'Items collected: {n}. Space = new game',
-      help: 'Controls: arrow keys or WASD. On a phone, swipe across the game. Space or P = pause.',
+      overSubTouch: 'Items collected: {n}. Tap to play again',
+      full: 'Basket full!',
+      pauseBtn: 'Pause',
+      resumeBtn: 'Continue',
+      help: 'Controls: arrow keys or WASD. Space or P = pause.',
+      helpTouch: 'Swipe across the game, or use the arrows below it.',
       newGame: 'New game',
       downloadBtn: 'Download',
       downloadTitle: 'Save the game to your computer to play offline',
@@ -126,11 +146,18 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
       score: 'Điểm',
       best: 'Kỷ lục',
       ready: 'Nhấn phím mũi tên hoặc phím cách',
+      readyTouch: 'Chạm hoặc vuốt để bắt đầu',
       paused: 'Tạm dừng',
       pausedSub: 'Nhấn phím cách để tiếp tục',
+      pausedSubTouch: 'Chạm để tiếp tục',
       over: 'Kết thúc trò chơi',
       overSub: 'Đã thu thập: {n} món. Phím cách = ván mới',
-      help: 'Điều khiển: phím mũi tên hoặc WASD. Trên điện thoại hãy vuốt màn hình. Phím cách hoặc P = tạm dừng.',
+      overSubTouch: 'Đã thu thập: {n} món. Chạm để chơi lại',
+      full: 'Đầy giỏ rồi!',
+      pauseBtn: 'Tạm dừng',
+      resumeBtn: 'Tiếp tục',
+      help: 'Điều khiển: phím mũi tên hoặc WASD. Phím cách hoặc P = tạm dừng.',
+      helpTouch: 'Vuốt trên màn chơi hoặc dùng các mũi tên bên dưới.',
       newGame: 'Ván mới',
       downloadBtn: 'Tải xuống',
       downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
@@ -169,6 +196,9 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
   const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : ''));
   const $ = id => document.getElementById(id);
+  // dotykové zařízení (telefon, tablet) dostane texty o klepnutí místo kláves
+  const TOUCH = window.matchMedia && !window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const tt = key => t(TOUCH ? key + 'Touch' : key);
 
   // ---------- plátno (ostré i na displejích s vysokým DPI) ----------
   const canvas = $('game');
@@ -182,14 +212,26 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
   let best = 0;
   try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) {}
 
-  let snake, dir, nextDir, food, score = 0, state = 'ready', timer = null;
+  let snake, dir, queue = [], food, score = 0, state = 'ready', timer = null, full = false;
   const same = (a, b) => a.x === b.x && a.y === b.y;
   const rnd = n => Math.floor(Math.random() * n);
 
+  // vrací false, když už na ploše není volné místo (had ji celou zaplnil)
   function placeFood() {
+    if (snake.length >= COLS * ROWS) return false;
     do {
       food = { x: rnd(COLS), y: rnd(ROWS) };
     } while (snake.some(s => same(s, food)));
+    return true;
+  }
+
+  function syncUi() {
+    $('pause').textContent = t(state === 'paused' ? 'resumeBtn' : 'pauseBtn');
+    $('pause').disabled = state !== 'playing' && state !== 'paused';
+    let msg = '';
+    if (state === 'paused') msg = t('paused');
+    else if (state === 'over') msg = (full ? t('full') : t('over') + '.') + ' ' + fill(tt('overSub'), { n: score });
+    if ($('live').textContent !== msg) $('live').textContent = msg;
   }
 
   function updateStats() {
@@ -201,8 +243,9 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
     clearTimeout(timer);
     snake = [{ x: 6, y: 10 }, { x: 5, y: 10 }, { x: 4, y: 10 }];
     dir = { x: 1, y: 0 };
-    nextDir = { x: 1, y: 0 };
+    queue = [];
     score = 0;
+    full = false;
     state = 'ready';
     placeFood();
     updateStats();
@@ -213,7 +256,7 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
 
   function tick() {
     if (state !== 'playing') return;
-    dir = nextDir;
+    if (queue.length) dir = queue.shift();
     const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
     const eats = same(head, food);
     const outside = head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS;
@@ -227,7 +270,7 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
     if (eats) {
       score++;
       updateStats();
-      placeFood();
+      if (!placeFood()) { full = true; finish(); return; }
     } else {
       snake.pop();
     }
@@ -265,9 +308,13 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
     else play();
   }
 
+  // rychle po sobě stisknuté směry se řadí do fronty, aby se žádný neztratil
   function turn(x, y) {
-    const reverse = x === -dir.x && y === -dir.y;   // otočka o 180° by byla sebevražda
-    if (!reverse) nextDir = { x, y };
+    if (state === 'paused' || state === 'over') return;
+    const last = queue.length ? queue[queue.length - 1] : dir;
+    const reverse = x === -last.x && y === -last.y;   // otočka o 180° by byla sebevražda
+    const sameDir = x === last.x && y === last.y;
+    if (!reverse && !sameDir && queue.length < 2) queue.push({ x, y });
     if (state === 'ready') play();
   }
 
@@ -316,13 +363,14 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
     ctx.fill();
 
     if (state !== 'playing') overlay();
+    syncUi();
   }
 
   function overlay() {
     let title, sub;
-    if (state === 'ready') { title = t('name'); sub = t('ready'); }
-    else if (state === 'paused') { title = t('paused'); sub = t('pausedSub'); }
-    else { title = t('over'); sub = fill(t('overSub'), { n: score }); }
+    if (state === 'ready') { title = t('name'); sub = tt('ready'); }
+    else if (state === 'paused') { title = t('paused'); sub = tt('pausedSub'); }
+    else { title = full ? t('full') : t('over'); sub = fill(tt('overSub'), { n: score }); }
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.fillRect(0, 0, 400, 400);
     ctx.textAlign = 'center';
@@ -331,7 +379,7 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
     ctx.font = '700 30px system-ui, Segoe UI, sans-serif';
     ctx.fillText(title, 200, 184);
     ctx.fillStyle = '#5d6470';
-    ctx.font = '400 16px system-ui, Segoe UI, sans-serif';
+    ctx.font = '400 17px system-ui, Segoe UI, sans-serif';
     ctx.fillText(sub, 200, 222);
   }
 
@@ -341,6 +389,8 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
       e.preventDefault();
       turn(KEYS[e.key][0], KEYS[e.key][1]);
     } else if (e.key === ' ' || e.key === 'p' || e.key === 'P') {
+      // mezerník na tlačítku nebo odkazu patří jemu (jinak by nešel stisknout z klávesnice)
+      if (e.key === ' ' && e.target.closest && e.target.closest('button, a')) return;
       e.preventDefault();
       toggle();
     } else if (e.key === 'Escape') {
@@ -374,6 +424,7 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
   });
 
   $('restart').addEventListener('click', () => { reset(); play(); });
+  $('pause').addEventListener('click', toggle);
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
@@ -386,6 +437,7 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
     document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     document.querySelectorAll('[data-lang]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    $('help').textContent = tt('help');
     draw();
   }
 
@@ -402,7 +454,9 @@ canvas{display:block;width:min(92vw,400px);height:auto;aspect-ratio:1/1;backgrou
 })();
 </script>
 <script>
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+// stažená hra (otevřená jako soubor) nemá vedle sebe úvod: odkaz zpět vede na web a service worker se neregistruje
+if (location.protocol === 'file:') document.querySelectorAll('a.back').forEach(a => { a.href = 'https://365playzone.com/'; });
+else if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
 </script>
 </body>
 </html>
