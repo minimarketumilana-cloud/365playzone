@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dáma – 365PlayZone</title>
+<meta name="description" content="Česká dáma zdarma v prohlížeči proti počítači. Povinné skákání, tři úrovně soupeře, bez účtu.">
+<meta name="theme-color" content="#161a22">
+<style>
+:root{--ink:#161a22;--bg:#fbfaf7;--card:#ffffff;--muted:#5d6470;--line:#e4e2dc;--accent:#1f6f5c;--sq-light:#f1ecdf;--sq-dark:#5f8a79;--sq-last:#7da595;--mark:#ffd34d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none !important}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--line);padding:6px 10px 6px 20px}
+@media (max-width:420px){.bar{gap:8px;padding:6px 6px 6px 14px}}
+.bar a.back{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);text-decoration:none;font-size:.95rem}
+.bar a.back:hover{color:var(--ink)}
+.bar .title{font-weight:700;font-size:1.05rem}
+.lang{display:flex;gap:2px}
+.lang button{position:relative;background:none;border:0;min-width:40px;min-height:40px;padding:4px 6px;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink)}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:7px;height:2px;background:var(--ink)}
+
+main{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 16px 32px;text-align:center}
+.stats{display:flex;gap:6px 28px;flex-wrap:wrap;justify-content:center;font-size:.95rem;color:var(--muted)}
+.stats b{color:var(--ink);font-size:1.1rem;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.row button,.btn{font-weight:600;font-size:.95rem;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.row button:hover,.btn:hover{border-color:var(--ink)}
+.row button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.levels button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* deska: pole jsou tlačítka, kameny leží ve vrstvě nad nimi a při tahu se posouvají */
+.board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,480px);aspect-ratio:1/1;border:2px solid var(--ink);background:var(--sq-light);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.lt{background:var(--sq-light)}
+.sq{position:relative;min-width:0;padding:0;margin:0;border:0;border-radius:0;background:var(--sq-dark);cursor:pointer}
+.sq.last{background:var(--sq-last)}
+.sq.can{box-shadow:inset 0 0 0 3px rgba(255,255,255,.62)}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--mark)}
+.sq.target::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:30%;border-radius:50%;transform:translate(-50%,-50%);background:var(--mark);box-shadow:0 0 0 2px rgba(22,26,34,.35)}
+.sq:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.pieces{position:absolute;inset:0;z-index:1;pointer-events:none}
+.pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;padding:1.1%;transition:transform .26s ease,opacity .22s ease}
+.pc svg{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+.pc.dim{opacity:.35}
+.pc.out{opacity:0}
+@media (prefers-reduced-motion:reduce){.pc{transition:none}}
+
+.status{margin:0;min-height:1.5em;font-size:.98rem;color:var(--muted)}
+.banner{margin:0;font-size:1rem;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 16px;max-width:480px}
+.banner b{font-weight:700}
+.help{margin:0;max-width:480px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="../index.html" data-i18n="back">← Všechny hry</a>
+  <span class="title" data-i18n="name">Dáma</span>
+  <div class="lang" role="group" data-i18n-aria="langName" aria-label="Jazyk">
+    <button type="button" data-lang="cs" title="Čeština">CZ</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+    <button type="button" data-lang="vi" title="Tiếng Việt">VI</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <span><span data-i18n="you">Vy</span> <b id="cw">12</b></span>
+    <span><span data-i18n="bot">Počítač</span> <b id="cb">12</b></span>
+    <span><span data-i18n="wins">Výhry</span> <b id="wins">0</b></span>
+  </div>
+  <div class="levels row" role="group" data-i18n-aria="levelLabel" aria-label="Obtížnost">
+    <button type="button" data-level="0" data-i18n="lvl0">Lehká</button>
+    <button type="button" data-level="1" data-i18n="lvl1">Střední</button>
+    <button type="button" data-level="2" data-i18n="lvl2">Těžká</button>
+  </div>
+  <div id="board" class="board" role="group" data-i18n-aria="boardLabel" aria-label="Hrací deska"></div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <p class="banner hidden" id="banner" role="status" aria-live="polite"><b id="bannerTitle"></b> <span id="bannerSub"></span></p>
+  <div class="row">
+    <button type="button" id="btn-undo" data-i18n="undo">Zpět</button>
+    <button type="button" id="btn-new" data-i18n="newGame">Nová hra</button>
+    <a class="btn" href="dama.html" download data-i18n="downloadBtn" data-i18n-title="downloadTitle">Stáhnout</a>
+  </div>
+  <p class="help" data-i18n="help">Klepněte na svůj kámen a potom na pole, kam má jít. Hrajete světlými kameny a začínáte.</p>
+</main>
+
+<script>
+(() => {
+  const I18N = {
+    cs: {
+      pageTitle: 'Dáma – 365PlayZone',
+      metaDesc: 'Česká dáma zdarma v prohlížeči proti počítači. Povinné skákání, tři úrovně soupeře, bez účtu.',
+      langName: 'Jazyk',
+      back: '← Všechny hry',
+      name: 'Dáma',
+      you: 'Vy',
+      bot: 'Počítač',
+      wins: 'Výhry',
+      levelLabel: 'Obtížnost',
+      lvl0: 'Lehká', lvl1: 'Střední', lvl2: 'Těžká',
+      boardLabel: 'Hrací deska',
+      yourMan: 'váš kámen', yourKing: 'vaše dáma',
+      oppMan: 'kámen soupeře', oppKing: 'dáma soupeře',
+      empty: 'prázdné pole',
+      selected: 'vybráno',
+      target: 'sem lze táhnout',
+      canMove: 'lze s ním táhnout',
+      yourTurn: 'Jste na tahu.',
+      mustJump: 'Musíte skákat.',
+      mustJumpKing: 'Musíte skákat dámou.',
+      contJump: 'Pokračujte ve skoku stejným kamenem.',
+      cantMove: 'Tímto kamenem teď táhnout nelze.',
+      thinking: 'Počítač přemýšlí…',
+      won: 'Vyhráli jste!',
+      wonSub: 'Soupeř už nemá čím táhnout.',
+      lost: 'Tentokrát vyhrál počítač.',
+      lostSub: 'Zkuste to znovu, nebo zvolte lehčí obtížnost.',
+      lostSubEasy: 'Zkuste to znovu.',
+      draw: 'Remíza.',
+      drawSub: 'Dvacet tahů každého hráče bez skoku a bez tahu obyčejným kamenem.',
+      undo: 'Zpět',
+      newGame: 'Nová hra',
+      downloadBtn: 'Stáhnout',
+      downloadTitle: 'Uložit hru do počítače pro hraní offline',
+      help: 'Klepněte na svůj kámen a potom na pole, kam má jít. Hrajete světlými kameny a začínáte. Kámen chodí šikmo dopředu o jedno pole, dáma šikmo libovolně daleko. Skákání je povinné a dáma má při skákání přednost; vícenásobný skok se musí dokončit. Kámen, který dojde na poslední řadu, se mění v dámu. Vyhrává, kdo soupeři sebere všechny kameny nebo mu znemožní tah. Klávesnice: šipky a Enter.'
+    },
+    en: {
+      pageTitle: 'Checkers – 365PlayZone',
+      metaDesc: 'Free Czech draughts (checkers) in your browser against the computer. Mandatory captures, three opponent levels, no account.',
+      langName: 'Language',
+      back: '← All games',
+      name: 'Checkers',
+      you: 'You',
+      bot: 'Computer',
+      wins: 'Wins',
+      levelLabel: 'Difficulty',
+      lvl0: 'Easy', lvl1: 'Medium', lvl2: 'Hard',
+      boardLabel: 'Game board',
+      yourMan: 'your man', yourKing: 'your king',
+      oppMan: 'opponent’s man', oppKing: 'opponent’s king',
+      empty: 'empty square',
+      selected: 'selected',
+      target: 'you can move here',
+      canMove: 'can move',
+      yourTurn: 'Your turn.',
+      mustJump: 'You must capture.',
+      mustJumpKing: 'You must capture with a king.',
+      contJump: 'Keep capturing with the same piece.',
+      cantMove: 'This piece cannot move right now.',
+      thinking: 'The computer is thinking…',
+      won: 'You won!',
+      wonSub: 'Your opponent has no move left.',
+      lost: 'The computer won this time.',
+      lostSub: 'Try again, or pick an easier level.',
+      lostSubEasy: 'Try again.',
+      draw: 'Draw.',
+      drawSub: 'Twenty moves by each player without a capture or a move by a man.',
+      undo: 'Undo',
+      newGame: 'New game',
+      downloadBtn: 'Download',
+      downloadTitle: 'Save the game to your computer to play offline',
+      help: 'Tap one of your pieces, then the square to move to. You play the light pieces and move first. A man moves one square diagonally forward; a king moves any distance diagonally. Capturing is mandatory and a king must capture before a man; a multi-jump has to be finished. A man that reaches the far row becomes a king. You win when your opponent has no pieces or no moves left. Keyboard: arrow keys and Enter.'
+    },
+    vi: {
+      pageTitle: 'Cờ đam – 365PlayZone',
+      metaDesc: 'Cờ đam kiểu Séc miễn phí trên trình duyệt, đấu với máy. Bắt buộc ăn quân, ba cấp độ đối thủ, không cần tài khoản.',
+      langName: 'Ngôn ngữ',
+      back: '← Tất cả trò chơi',
+      name: 'Cờ đam',
+      you: 'Bạn',
+      bot: 'Máy',
+      wins: 'Thắng',
+      levelLabel: 'Độ khó',
+      lvl0: 'Dễ', lvl1: 'Trung bình', lvl2: 'Khó',
+      boardLabel: 'Bàn cờ',
+      yourMan: 'quân của bạn', yourKing: 'quân vua của bạn',
+      oppMan: 'quân của đối thủ', oppKing: 'quân vua của đối thủ',
+      empty: 'ô trống',
+      selected: 'đã chọn',
+      target: 'có thể đi tới đây',
+      canMove: 'có thể đi',
+      yourTurn: 'Đến lượt bạn.',
+      mustJump: 'Bạn phải ăn quân.',
+      mustJumpKing: 'Bạn phải ăn bằng quân vua.',
+      contJump: 'Hãy ăn tiếp bằng chính quân đó.',
+      cantMove: 'Quân này hiện không đi được.',
+      thinking: 'Máy đang nghĩ…',
+      won: 'Bạn đã thắng!',
+      wonSub: 'Đối thủ không còn nước đi.',
+      lost: 'Lần này máy thắng.',
+      lostSub: 'Hãy thử lại hoặc chọn cấp độ dễ hơn.',
+      lostSubEasy: 'Hãy thử lại.',
+      draw: 'Hòa.',
+      drawSub: 'Mỗi bên đi hai mươi nước mà không ăn quân và không đi quân thường.',
+      undo: 'Hoàn tác',
+      newGame: 'Ván mới',
+      downloadBtn: 'Tải xuống',
+      downloadTitle: 'Lưu trò chơi vào máy để chơi khi không có mạng',
+      help: 'Chạm vào quân của bạn rồi chạm vào ô muốn đến. Bạn cầm quân sáng và đi trước. Quân thường đi chéo về phía trước một ô, quân vua đi chéo xa tùy ý. Bắt buộc phải ăn quân và quân vua được ưu tiên ăn; đã ăn liên tiếp thì phải ăn hết. Quân đi tới hàng cuối sẽ thành quân vua. Bạn thắng khi đối thủ hết quân hoặc không còn nước đi. Bàn phím: phím mũi tên và Enter.'
+    }
+  };
+
+  const LANGS = ['cs', 'en', 'vi'];
+  const LANG_KEY = 'pz-lang';
+  const STATE_KEY = 'pz-dama-state';
+  const LEVEL_KEY = 'pz-dama-level';
+  const WINS_KEY = 'pz-dama-wins';
+  const DRAW_PLIES = 40;          // 20 tahů každého hráče bez skoku a bez tahu kamenem = remíza
+  const FILES = 'abcdefgh';
+
+  function pickLang() {
+    let saved = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+    if (LANGS.includes(saved)) return saved;
+    for (const l of (navigator.languages || [navigator.language])) {
+      const code = String(l || '').slice(0, 2).toLowerCase();
+      if (LANGS.includes(code)) return code;
+    }
+    return 'en';
+  }
+
+  let lang = pickLang();
+  const t = key => (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const $ = id => document.getElementById(id);
+
+  // ---------- pravidla české dámy ----------
+  // Deska: pole 0–63 po řádcích shora; 1 = váš kámen, 2 = vaše dáma, −1 a −2 totéž pro počítač.
+  // Vy (strana 1) táhnete nahoru, počítač (strana −1) dolů. Hraje se na tmavých polích.
+  const row = i => i >> 3, col = i => i & 7;
+  const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+  const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+  // jednotlivé skoky kamenem z pole pos; už přeskočené kameny (taken) na desce zůstávají a překážejí
+  function jumps(b, pos, piece, taken) {
+    const out = [];
+    const side = piece > 0 ? 1 : -1;
+    const r = row(pos), c = col(pos);
+    if (piece === side) {
+      const dr = -side;                       // obyčejný kámen skáče jen dopředu
+      for (const dc of [-1, 1]) {
+        const r2 = r + 2 * dr, c2 = c + 2 * dc;
+        if (!inside(r2, c2)) continue;
+        const mid = (r + dr) * 8 + c + dc, land = r2 * 8 + c2;
+        if (b[mid] * side < 0 && !taken.includes(mid) && b[land] === 0) out.push({ to: land, cap: mid });
+      }
+    } else {
+      for (const [dr, dc] of DIRS) {          // dáma skáče z dálky a dopadá na libovolné volné pole za kamenem
+        let rr = r + dr, cc = c + dc;
+        while (inside(rr, cc) && b[rr * 8 + cc] === 0) { rr += dr; cc += dc; }
+        if (!inside(rr, cc)) continue;
+        const mid = rr * 8 + cc;
+        if (b[mid] * side > 0 || taken.includes(mid)) continue;
+        rr += dr; cc += dc;
+        while (inside(rr, cc) && b[rr * 8 + cc] === 0) {
+          out.push({ to: rr * 8 + cc, cap: mid });
+          rr += dr; cc += dc;
+        }
+      }
+    }
+    return out;
+  }
+
+  // všechny úplné skoky jedním kamenem (vícenásobný skok se musí dokončit; proměna v dámu tah ukončí)
+  function captureSeqs(b, from, side) {
+    const piece = b[from];
+    const out = [];
+    const path = [], caps = [];
+    b[from] = 0;
+    (function walk(pos) {
+      const js = jumps(b, pos, piece, caps);
+      if (!js.length) {
+        if (caps.length) out.push({ from, path: path.slice(), caps: caps.slice() });
+        return;
+      }
+      for (const j of js) {
+        path.push(j.to);
+        caps.push(j.cap);
+        if (piece === side && row(j.to) === (side === 1 ? 0 : 7)) out.push({ from, path: path.slice(), caps: caps.slice() });
+        else walk(j.to);
+        path.pop();
+        caps.pop();
+      }
+    })(from);
+    b[from] = piece;
+    return out;
+  }
+
+  // tahy strany: skákání je povinné a dáma má při skákání přednost před kamenem
+  function movesFor(b, side) {
+    let out = [];
+    for (let i = 0; i < 64; i++) if (b[i] === 2 * side) out = out.concat(captureSeqs(b, i, side));
+    if (out.length) return out;
+    for (let i = 0; i < 64; i++) if (b[i] === side) out = out.concat(captureSeqs(b, i, side));
+    if (out.length) return out;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i];
+      if (p * side <= 0) continue;
+      const r = row(i), c = col(i);
+      if (p === side) {
+        for (const dc of [-1, 1]) {
+          const r1 = r - side, c1 = c + dc;
+          if (inside(r1, c1) && b[r1 * 8 + c1] === 0) out.push({ from: i, path: [r1 * 8 + c1], caps: [] });
+        }
+      } else {
+        for (const [dr, dc] of DIRS) {
+          let rr = r + dr, cc = c + dc;
+          while (inside(rr, cc) && b[rr * 8 + cc] === 0) {
+            out.push({ from: i, path: [rr * 8 + cc], caps: [] });
+            rr += dr; cc += dc;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  const promotes = (piece, to) => (piece === 1 && row(to) === 0) || (piece === -1 && row(to) === 7);
+
+  function playOn(b, m) {
+    const p = b[m.from];
+    const to = m.path[m.path.length - 1];
+    b[m.from] = 0;
+    for (const c of m.caps) b[c] = 0;
+    b[to] = promotes(p, to) ? p * 2 : p;
+  }
+
+  // ---------- počítačový soupeř ----------
+  // hodnocení z vašeho pohledu (kladné = lepší pro vás)
+  function evaluate(b) {
+    let s = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i];
+      if (!p) continue;
+      const r = row(i), c = col(i);
+      const mid = c >= 2 && c <= 5 ? 3 : 0;
+      if (p === 1) s += 100 + (7 - r) * 5 + (r === 7 ? 7 : 0) + mid;
+      else if (p === -1) s -= 100 + r * 5 + (r === 0 ? 7 : 0) + mid;
+      else if (p === 2) s += 300 + mid;
+      else s -= 300 + mid;
+    }
+    return s;
+  }
+
+  let deadline = 0, nodes = 0;
+  const TIMEOUT = {};
+  function search(b, side, depth, alpha, beta, ply) {
+    if ((++nodes & 1023) === 0 && Date.now() > deadline) throw TIMEOUT;
+    const ms = movesFor(b, side);
+    if (!ms.length) return -100000 + ply;                       // kdo nemůže táhnout, prohrál
+    // na konci hloubky se nepočítá uprostřed výměny: skoky se dohrají
+    if (depth <= 0 && (!ms[0].caps.length || depth <= -8)) return side * evaluate(b);
+    let best = -Infinity;
+    for (const m of ms) {
+      const nb = b.slice();
+      playOn(nb, m);
+      const v = -search(nb, -side, depth - 1, -beta, -alpha, ply + 1);
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  // lehká: vidí jeden tah dopředu a občas zahraje náhodně; střední: 4 půltahy; těžká: co stihne do 0,9 s
+  function chooseBotMove(b, lvl) {
+    const ms = shuffle(movesFor(b, -1));
+    if (ms.length === 1) return ms[0];
+    if (lvl === 0 && Math.random() < 0.3) return ms[0];
+    const maxDepth = [1, 4, 14][lvl];
+    deadline = Date.now() + (lvl === 2 ? 900 : 1500);
+    nodes = 0;
+    let pick = ms[0];
+    try {
+      for (let d = Math.min(maxDepth, 2); d <= maxDepth; d += (d < 4 ? 1 : 2)) {
+        let best = -Infinity, bestMove = ms[0];
+        for (const m of ms) {
+          const nb = b.slice();
+          playOn(nb, m);
+          const v = -search(nb, 1, d - 1, -Infinity, -best, 1);
+          if (v > best) { best = v; bestMove = m; }
+        }
+        pick = bestMove;
+        // nejlepší tah příště první: lepší ořezávání
+        ms.splice(ms.indexOf(bestMove), 1);
+        ms.unshift(bestMove);
+        if (Math.abs(best) > 90000) break;                      // vynucená výhra nebo prohra, hlouběji netřeba
+      }
+    } catch (e) {
+      if (e !== TIMEOUT) throw e;
+    }
+    return pick;
+  }
+
+  // ---------- stav hry ----------
+  let b = [], ids = [], nextId = 1;
+  let turn = 1;            // 1 = vy, −1 = počítač
+  let over = 0;            // 0 hra běží, 1 výhra, −1 prohra, 2 remíza
+  let quiet = 0;           // půltahy bez skoku a bez tahu kamenem
+  let level = 1;
+  let wins = 0;
+  let history = [];        // stav před každým vaším tahem (pro Zpět)
+  let legal = [];          // vaše možné tahy
+  let sel = -1;            // vybrané pole
+  let cands = null;        // tahy vybraného kamene, které odpovídají dosavadním krokům
+  let step = 0;            // kolikátý skok vícenásobného skoku je na řadě
+  let taken = [];          // kameny přeskočené v rozehraném tahu (z desky zmizí až po dokončení)
+  let last = [];           // odkud a kam vedl poslední tah
+  let busy = false;        // počítač táhne
+  let token = 0;           // zneplatní rozpracovaný tah počítače (nová hra, Zpět)
+  let flash = '';          // krátká zpráva k poslednímu klepnutí
+  let focusSq = 40;
+
+  try {
+    const lv = Number(localStorage.getItem(LEVEL_KEY));
+    if (localStorage.getItem(LEVEL_KEY) !== null && Number.isInteger(lv) && lv >= 0 && lv <= 2) level = lv;
+    wins = Number(localStorage.getItem(WINS_KEY)) || 0;
+  } catch (e) {}
+
+  function save() {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify({ b, turn, over, quiet, last, history: history.slice(-60) }));
+    } catch (e) {}
+  }
+
+  function validBoard(x) {
+    return Array.isArray(x) && x.length === 64 && x.every((v, i) => Number.isInteger(v) && v >= -2 && v <= 2 && (v === 0 || (row(i) + col(i)) % 2 === 1));
+  }
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STATE_KEY));
+      if (!s || !validBoard(s.b)) return false;
+      b = s.b;
+      turn = s.turn === -1 ? -1 : 1;
+      over = [0, 1, -1, 2].includes(s.over) ? s.over : 0;
+      quiet = Number.isInteger(s.quiet) ? s.quiet : 0;
+      last = Array.isArray(s.last) ? s.last.filter(Number.isInteger) : [];
+      history = Array.isArray(s.history) ? s.history.filter(h => h && validBoard(h.b)) : [];
+      assignIds();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function assignIds() {
+    ids = b.map(v => (v ? nextId++ : 0));
+  }
+
+  function resetTurnState() {
+    sel = -1;
+    cands = null;
+    step = 0;
+    taken = [];
+    flash = '';
+  }
+
+  function newGame() {
+    token++;
+    busy = false;
+    b = new Array(64).fill(0);
+    for (let i = 0; i < 64; i++) {
+      if ((row(i) + col(i)) % 2 !== 1) continue;
+      if (row(i) < 3) b[i] = -1;
+      else if (row(i) > 4) b[i] = 1;
+    }
+    assignIds();
+    turn = 1;
+    over = 0;
+    quiet = 0;
+    history = [];
+    last = [];
+    resetTurnState();
+    legal = movesFor(b, 1);
+    save();
+    render();
+  }
+
+  // přesune kámen na desce o jeden krok (bez braní; přeskočené kameny mizí až na konci tahu)
+  function shift(from, to) {
+    b[to] = b[from];
+    ids[to] = ids[from];
+    b[from] = 0;
+    ids[from] = 0;
+  }
+
+  function finishMove(m, side) {
+    const to = m.path[m.path.length - 1];
+    const wasMan = Math.abs(b[to]) === 1;
+    for (const c of m.caps) { b[c] = 0; ids[c] = 0; }
+    if (promotes(b[to], to)) b[to] *= 2;
+    quiet = (m.caps.length || wasMan) ? 0 : quiet + 1;
+    last = [m.from, to];
+    resetTurnState();
+    const reply = movesFor(b, -side);
+    if (!reply.length) over = side;
+    else if (quiet >= DRAW_PLIES) over = 2;
+    turn = -side;
+    legal = turn === 1 && !over ? reply : [];
+    if (over === 1) {
+      wins++;
+      try { localStorage.setItem(WINS_KEY, String(wins)); } catch (e) {}
+    }
+    save();
+    render();
+    if (!over && turn === -1) botTurn();
+  }
+
+  // ---------- váš tah ----------
+  function onSquare(i) {
+    focusSq = i;
+    if (over || turn !== 1 || busy) { render(); return; }
+    flash = '';
+    if (step > 0) {
+      // rozehraný vícenásobný skok: jde jen pokračovat
+      if (cands.some(m => m.path[step] === i)) doStep(i);
+      else { flash = t('contJump'); render(); }
+      return;
+    }
+    if (sel >= 0 && cands.some(m => m.path[0] === i)) { doStep(i); return; }
+    if (b[i] > 0) {
+      const mine = legal.filter(m => m.from === i);
+      if (mine.length) {
+        sel = sel === i ? -1 : i;
+        cands = sel >= 0 ? mine : null;
+      } else {
+        sel = -1;
+        cands = null;
+        flash = legal.length && legal[0].caps.length ? t(b[legal[0].from] === 2 ? 'mustJumpKing' : 'mustJump') : t('cantMove');
+      }
+    } else {
+      sel = -1;
+      cands = null;
+    }
+    render();
+  }
+
+  function doStep(to) {
+    const next = cands.filter(m => m.path[step] === to);
+    const m = next[0];
+    const pos = step === 0 ? m.from : m.path[step - 1];
+    if (step === 0) history.push({ b: b.slice(), quiet, last: last.slice() });
+    shift(pos, to);
+    if (m.caps.length) taken.push(m.caps[step]);
+    step++;
+    cands = next;
+    sel = to;
+    focusSq = to;
+    if (m.path.length === step) finishMove(m, 1);
+    else render();
+  }
+
+  function undo() {
+    if (!history.length) return;
+    token++;
+    busy = false;
+    const h = history.pop();
+    b = h.b.slice();
+    quiet = h.quiet;
+    last = h.last || [];
+    assignIds();
+    turn = 1;
+    over = 0;
+    resetTurnState();
+    legal = movesFor(b, 1);
+    save();
+    render();
+  }
+
+  // ---------- tah počítače (po krocích, aby byl vidět) ----------
+  function botTurn() {
+    const my = ++token;
+    busy = true;
+    render();
+    setTimeout(() => {
+      if (my !== token) return;
+      const m = chooseBotMove(b, level);
+      const stepAt = k => {
+        if (my !== token) return;
+        shift(k === 0 ? m.from : m.path[k - 1], m.path[k]);
+        if (m.caps.length) taken.push(m.caps[k]);
+        last = [m.from, m.path[k]];
+        render();
+        setTimeout(() => {
+          if (my !== token) return;
+          if (k + 1 < m.path.length) stepAt(k + 1);
+          else { busy = false; finishMove(m, -1); }
+        }, m.caps.length ? 420 : 280);
+      };
+      stepAt(0);
+    }, 320);
+  }
+
+  // ---------- vykreslení ----------
+  const boardEl = $('board');
+  const squares = new Array(64).fill(null);
+  for (let i = 0; i < 64; i++) {
+    if ((row(i) + col(i)) % 2 === 1) {
+      const s = document.createElement('button');
+      s.type = 'button';
+      s.className = 'sq';
+      s.addEventListener('click', () => onSquare(i));
+      s.addEventListener('focus', () => { focusSq = i; });
+      squares[i] = s;
+      boardEl.appendChild(s);
+    } else {
+      const d = document.createElement('div');
+      d.className = 'lt';
+      d.setAttribute('aria-hidden', 'true');
+      boardEl.appendChild(d);
+    }
+  }
+  const layer = document.createElement('div');
+  layer.className = 'pieces';
+  layer.setAttribute('aria-hidden', 'true');
+  boardEl.appendChild(layer);
+  const pieceEls = new Map();   // id kamene → prvek
+
+  // figurky jsou vlastní SVG: kotouč s hranou a soustřednými drážkami, dáma má korunku
+  function pieceSvg(white, king) {
+    const face = white ? '#fbf7ee' : '#2b313d';
+    const edge = white ? '#b3a88c' : '#0d1016';
+    const ring = white ? '#d6ccb2' : '#4b5364';
+    const crown = white ? '#9a6f14' : '#e8c765';
+    return '<svg viewBox="0 0 100 100" focusable="false">' +
+      '<circle cx="50" cy="54" r="41" fill="' + edge + '"/>' +
+      '<circle cx="50" cy="48" r="41" fill="' + face + '"/>' +
+      '<circle cx="50" cy="48" r="32" fill="none" stroke="' + ring + '" stroke-width="3"/>' +
+      (king
+        ? '<path d="M31 59 27 35l13 10 10-15 10 15 13-10-4 24z" fill="' + crown + '"/><rect x="31" y="62" width="38" height="5" rx="1.5" fill="' + crown + '"/>'
+        : '<circle cx="50" cy="48" r="21" fill="none" stroke="' + ring + '" stroke-width="3"/>') +
+      '</svg>';
+  }
+
+  function renderPieces() {
+    const seen = new Set();
+    for (let i = 0; i < 64; i++) {
+      const id = ids[i];
+      if (!id) continue;
+      seen.add(id);
+      let el = pieceEls.get(id);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'pc';
+        pieceEls.set(id, el);
+        layer.appendChild(el);
+      }
+      const kind = String(b[i]);
+      if (el.dataset.kind !== kind) {
+        el.dataset.kind = kind;
+        el.innerHTML = pieceSvg(b[i] > 0, Math.abs(b[i]) === 2);
+      }
+      el.classList.toggle('dim', taken.includes(i));
+      el.style.transform = 'translate(' + (col(i) * 100) + '%,' + (row(i) * 100) + '%)';
+    }
+    pieceEls.forEach((el, id) => {
+      if (seen.has(id)) return;
+      pieceEls.delete(id);
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 260);
+    });
+  }
+
+  function statusText() {
+    if (over) return '';
+    if (turn === -1 || busy) return t('thinking');
+    if (flash) return flash;
+    if (step > 0) return t('contJump');
+    if (legal.length && legal[0].caps.length) return t(b[legal[0].from] === 2 ? 'mustJumpKing' : 'mustJump');
+    return t('yourTurn');
+  }
+
+  function render() {
+    const myTurn = !over && turn === 1 && !busy;
+    const movable = new Set(myTurn && step === 0 ? legal.map(m => m.from) : []);
+    const targets = new Set(myTurn && cands ? cands.map(m => m.path[step]) : []);
+    for (let i = 0; i < 64; i++) {
+      const s = squares[i];
+      if (!s) continue;
+      const isSel = myTurn && i === sel;
+      let cls = 'sq';
+      if (last.includes(i)) cls += ' last';
+      if (movable.has(i) && !isSel) cls += ' can';
+      if (isSel) cls += ' sel';
+      if (targets.has(i)) cls += ' target';
+      if (s.className !== cls) s.className = cls;
+      s.tabIndex = i === focusSq ? 0 : -1;
+      const p = b[i];
+      let label = FILES[col(i)] + (8 - row(i)) + ': ' +
+        t(p === 1 ? 'yourMan' : p === 2 ? 'yourKing' : p === -1 ? 'oppMan' : p === -2 ? 'oppKing' : 'empty');
+      if (isSel) label += ', ' + t('selected');
+      else if (movable.has(i)) label += ', ' + t('canMove');
+      if (targets.has(i)) label += ', ' + t('target');
+      s.setAttribute('aria-label', label);
+    }
+    renderPieces();
+
+    let w = 0, k = 0;
+    for (let i = 0; i < 64; i++) { if (b[i] > 0) w++; else if (b[i] < 0) k++; }
+    $('cw').textContent = String(w);
+    $('cb').textContent = String(k);
+    $('wins').textContent = String(wins);
+    const st = statusText();
+    if ($('status').textContent !== st) $('status').textContent = st;
+    $('btn-undo').disabled = history.length === 0;
+    document.querySelectorAll('[data-level]').forEach(x => { x.setAttribute('aria-pressed', String(Number(x.dataset.level) === level)); });
+
+    const banner = $('banner');
+    if (over) {
+      $('bannerTitle').textContent = t(over === 1 ? 'won' : over === -1 ? 'lost' : 'draw');
+      $('bannerSub').textContent = t(over === 1 ? 'wonSub' : over === -1 ? (level === 0 ? 'lostSubEasy' : 'lostSub') : 'drawSub');
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', t('metaDesc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-lang]').forEach(x => { x.setAttribute('aria-pressed', String(x.dataset.lang === lang)); });
+    flash = '';
+    render();
+  }
+
+  // ---------- ovládání ----------
+  // šipky chodí po tmavých polích: vlevo a vpravo o dvě pole, nahoru a dolů na sousední řadu
+  boardEl.addEventListener('keydown', e => {
+    if (!e.key.startsWith('Arrow')) return;
+    const i = squares.indexOf(document.activeElement);
+    if (i < 0) return;
+    let r = row(i), c = col(i);
+    if (e.key === 'ArrowLeft') c -= 2;
+    else if (e.key === 'ArrowRight') c += 2;
+    else {
+      c += r % 2 === 0 ? -1 : 1;
+      r += e.key === 'ArrowUp' ? -1 : 1;
+    }
+    e.preventDefault();
+    if (!inside(r, c)) return;
+    focusSq = r * 8 + c;
+    squares.forEach((s, k) => { if (s) s.tabIndex = k === focusSq ? 0 : -1; });
+    squares[focusSq].focus();
+  });
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    else if (e.key === 'Escape' && step === 0 && sel >= 0) { sel = -1; cands = null; render(); }
+  });
+
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-new').addEventListener('click', newGame);
+  document.querySelectorAll('[data-level]').forEach(x => x.addEventListener('click', () => {
+    level = Number(x.dataset.level);
+    try { localStorage.setItem(LEVEL_KEY, String(level)); } catch (e) {}
+    render();
+  }));
+  document.querySelectorAll('[data-lang]').forEach(x => x.addEventListener('click', () => {
+    if (!LANGS.includes(x.dataset.lang)) return;
+    lang = x.dataset.lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyI18n();
+  }));
+
+  // ---------- start ----------
+  if (load()) {
+    resetTurnState();
+    legal = !over && turn === 1 ? movesFor(b, 1) : [];
+    applyI18n();
+    if (!over && turn === -1) botTurn();
+  } else {
+    newGame();
+    applyI18n();
+  }
+})();
+</script>
+<script>
+// stažená hra (otevřená jako soubor) nemá vedle sebe úvod: odkaz zpět vede na web a service worker se neregistruje
+if (location.protocol === 'file:') document.querySelectorAll('a.back').forEach(a => { a.href = 'https://365playzone.com/'; });
+else if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+</script>
+</body>
+</html>

@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>365PlayZone – hry zdarma v prohlížeči</title>
-<meta name="description" content="Hry zdarma přímo v prohlížeči: Sudoku, Pexeso, pasiáns a Had. Bez registrace, stačí kliknout.">
+<meta name="description" content="Hry zdarma přímo v prohlížeči: Sudoku, Dáma, Pexeso, Solitaire, Prší a Had. Bez registrace, stačí kliknout.">
+<link rel="canonical" href="https://365playzone.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="365PlayZone">
+<meta property="og:title" content="365PlayZone – hry zdarma v prohlížeči">
+<meta property="og:description" content="Sudoku, Dáma, Pexeso, Solitaire, Prší a Had. Zdarma, bez registrace, i bez internetu.">
+<meta property="og:url" content="https://365playzone.com/">
+<meta property="og:image" content="https://365playzone.com/icons/icon-512.png">
 <meta name="theme-color" content="#161a22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -21,15 +28,16 @@ button{font:inherit}
 
 /* záhlaví */
 .top{background:var(--card);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:28px;min-height:60px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
-.logo{font-weight:700;font-size:1.1rem;text-decoration:none;margin-right:auto;letter-spacing:-.01em}
+.top .wrap{display:flex;align-items:center;gap:28px;min-height:60px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.logo{display:inline-flex;align-items:center;min-height:40px;font-weight:700;font-size:1.1rem;text-decoration:none;margin-right:auto;letter-spacing:-.01em}
 .menu{display:flex;gap:22px}
-.menu a{text-decoration:none;color:var(--muted);font-size:.95rem}
+.menu a{display:inline-flex;align-items:center;min-height:40px;text-decoration:none;color:var(--muted);font-size:.95rem}
 .menu a:hover{color:var(--ink)}
-.lang{display:flex;gap:14px}
-.lang button{background:none;border:0;padding:4px 0;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.lang{display:flex;gap:2px}
+.lang button{position:relative;background:none;border:0;min-width:40px;min-height:40px;padding:4px 6px;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
 .lang button:hover{color:var(--ink)}
-.lang button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.lang button[aria-pressed="true"]{color:var(--ink)}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:7px;height:2px;background:var(--ink)}
 
 /* úvod */
 .hero{display:grid;grid-template-columns:1fr 330px;gap:56px;align-items:center;padding-top:64px;padding-bottom:56px}
@@ -81,7 +89,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
   .games,.steps{grid-template-columns:1fr}
 }
 @media (max-width:560px){
-  .top .wrap{gap:16px}
+  .top .wrap{gap:10px;padding-right:10px}
   .menu a[href="#jak"]{display:none}
 }
 </style>
@@ -136,6 +144,16 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
       </article>
       <article class="game">
         <span class="kind" data-i18n="catThink">Na přemýšlení</span>
+        <h3 data-i18n="damaName">Dáma</h3>
+        <p data-i18n="damaDesc">Česká dáma proti počítači. Skákání je povinné a dáma má při skákání přednost. Tři úrovně soupeře.</p>
+        <p class="meta" data-i18n="damaMeta">1 hráč proti počítači · myš, dotyk nebo klávesnice</p>
+        <div class="actions">
+          <a class="btn" href="hry/dama.html" data-i18n="play">Hrát</a>
+          <a class="btn ghost" href="hry/dama.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
+        </div>
+      </article>
+      <article class="game">
+        <span class="kind" data-i18n="catThink">Na přemýšlení</span>
         <h3 data-i18n="pexName">Pexeso</h3>
         <p data-i18n="pexDesc">Najděte všechny stejné dvojice. Tři velikosti plochy, od 4×4 po 6×6.</p>
         <p class="meta" data-i18n="pexMeta">1 hráč · myš, dotyk nebo klávesnice</p>
@@ -148,7 +166,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
         <span class="kind" data-i18n="catChill">Na pohodu</span>
         <h3 data-i18n="solName">Solitaire</h3>
         <p data-i18n="solDesc">Klasický pasiáns Klondike. Přetáhněte karty a poskládejte všechny čtyři barvy od esa do krále.</p>
-        <p class="meta" data-i18n="solMeta">1 hráč · myš nebo dotyk</p>
+        <p class="meta" data-i18n="solMeta">1 hráč · myš, dotyk nebo klávesnice</p>
         <div class="actions">
           <a class="btn" href="hry/solitaire.html" data-i18n="play">Hrát</a>
           <a class="btn ghost" href="hry/solitaire.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
@@ -158,7 +176,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
         <span class="kind" data-i18n="catChill">Na pohodu</span>
         <h3 data-i18n="prsiName">Prší</h3>
         <p data-i18n="prsiDesc">Zbavte se všech karet dřív než dva boti. Hrajte barvu nebo hodnotu, sedmičkou přidáváte karty.</p>
-        <p class="meta" data-i18n="prsiMeta">1 hráč proti botům · myš nebo dotyk</p>
+        <p class="meta" data-i18n="prsiMeta">1 hráč proti botům · myš, dotyk nebo klávesnice</p>
         <div class="actions">
           <a class="btn" href="hry/prsi.html" data-i18n="play">Hrát</a>
           <a class="btn ghost" href="hry/prsi.html" download data-i18n="download" data-i18n-title="downloadTitle">Stáhnout</a>
@@ -208,7 +226,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
   const I18N = {
     cs: {
       pageTitle: '365PlayZone – hry zdarma v prohlížeči',
-      metaDesc: 'Hry zdarma přímo v prohlížeči: Sudoku, Pexeso, pasiáns a Had. Bez registrace, stačí kliknout.',
+      metaDesc: 'Hry zdarma přímo v prohlížeči: Sudoku, Dáma, Pexeso, Solitaire, Prší a Had. Bez registrace, stačí kliknout.',
       langName: 'Jazyk',
       navGames: 'Hry',
       navHow: 'Jak to funguje',
@@ -227,15 +245,18 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
       sudokuName: 'Sudoku',
       sudokuDesc: 'Každý den nová hádanka ve třech obtížnostech. Nápovědy a žádný časový tlak.',
       sudokuMeta: '1 hráč · myš, dotyk nebo klávesnice',
+      damaName: 'Dáma',
+      damaDesc: 'Česká dáma proti počítači. Skákání je povinné a dáma má při skákání přednost. Tři úrovně soupeře.',
+      damaMeta: '1 hráč proti počítači · myš, dotyk nebo klávesnice',
       pexName: 'Pexeso',
       pexDesc: 'Najděte všechny stejné dvojice. Tři velikosti plochy, od 4×4 po 6×6.',
       pexMeta: '1 hráč · myš, dotyk nebo klávesnice',
       solName: 'Solitaire',
       solDesc: 'Klasický pasiáns Klondike. Přetáhněte karty a poskládejte všechny čtyři barvy od esa do krále.',
-      solMeta: '1 hráč · myš nebo dotyk',
+      solMeta: '1 hráč · myš, dotyk nebo klávesnice',
       prsiName: 'Prší',
       prsiDesc: 'Zbavte se všech karet dřív než dva boti. Hrajte barvu nebo hodnotu, sedmičkou přidáváte karty.',
-      prsiMeta: '1 hráč proti botům · myš nebo dotyk',
+      prsiMeta: '1 hráč proti botům · myš, dotyk nebo klávesnice',
       hadiName: 'Had',
       hadiDesc: 'Sbírejte zboží z regálů. Každý kus vás prodlouží. Nenarazte do zdi ani do sebe.',
       hadiMeta: '1 hráč · šipky, WASD nebo tah prstem',
@@ -253,7 +274,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
     },
     en: {
       pageTitle: '365PlayZone – free games in your browser',
-      metaDesc: 'Free games right in your browser: Sudoku, Solitaire and Snake. No sign-up, just click.',
+      metaDesc: 'Free games right in your browser: Sudoku, Checkers, Memory, Solitaire, Prší and Snake. No sign-up, just click.',
       langName: 'Language',
       navGames: 'Games',
       navHow: 'How it works',
@@ -266,21 +287,24 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
       previewAlt: 'Sudoku puzzle preview',
       gamesTitle: 'Games',
       gamesLead: 'Pick whatever suits your mood.',
-      catThink: 'Make you think',
-      catChill: 'Relax',
+      catThink: 'Brain games',
+      catChill: 'Easy-going',
       catQuick: 'Quick game',
       sudokuName: 'Sudoku',
       sudokuDesc: 'A new puzzle every day at three difficulty levels. Hints included, no time pressure.',
       sudokuMeta: '1 player · mouse, touch or keyboard',
+      damaName: 'Checkers',
+      damaDesc: 'Czech draughts against the computer. Captures are mandatory and a king must capture first. Three opponent levels.',
+      damaMeta: '1 player vs computer · mouse, touch or keyboard',
       pexName: 'Memory',
       pexDesc: 'Find every matching pair. Three board sizes, from 4×4 to 6×6.',
       pexMeta: '1 player · mouse, touch or keyboard',
       solName: 'Solitaire',
       solDesc: 'Classic Klondike solitaire. Drag the cards and stack all four suits from ace to king.',
-      solMeta: '1 player · mouse or touch',
+      solMeta: '1 player · mouse, touch or keyboard',
       prsiName: 'Prší',
       prsiDesc: 'Get rid of all your cards before the two bots. Match a suit or rank; sevens add cards.',
-      prsiMeta: '1 player vs bots · mouse or touch',
+      prsiMeta: '1 player vs bots · mouse, touch or keyboard',
       hadiName: 'Snake',
       hadiDesc: 'Collect groceries from the shelves. Each item makes you longer. Don’t hit the walls or yourself.',
       hadiMeta: '1 player · arrow keys, WASD or swipe',
@@ -298,7 +322,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
     },
     vi: {
       pageTitle: '365PlayZone – trò chơi miễn phí trên trình duyệt',
-      metaDesc: 'Trò chơi miễn phí ngay trên trình duyệt: Sudoku, Solitaire và Rắn săn mồi. Không cần đăng ký.',
+      metaDesc: 'Trò chơi miễn phí ngay trên trình duyệt: Sudoku, Cờ đam, Ghi nhớ, Solitaire, Prší và Rắn săn mồi. Không cần đăng ký.',
       langName: 'Ngôn ngữ',
       navGames: 'Trò chơi',
       navHow: 'Cách hoạt động',
@@ -317,15 +341,18 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
       sudokuName: 'Sudoku',
       sudokuDesc: 'Mỗi ngày một câu đố mới ở ba mức độ. Có gợi ý, không bị giới hạn thời gian.',
       sudokuMeta: '1 người chơi · chuột, cảm ứng hoặc bàn phím',
+      damaName: 'Cờ đam',
+      damaDesc: 'Cờ đam kiểu Séc đấu với máy. Bắt buộc phải ăn quân và quân vua được ưu tiên ăn. Ba cấp độ đối thủ.',
+      damaMeta: '1 người chơi với máy · chuột, cảm ứng hoặc bàn phím',
       pexName: 'Ghi nhớ',
       pexDesc: 'Tìm tất cả các cặp giống nhau. Ba kích thước bàn chơi, từ 4×4 đến 6×6.',
       pexMeta: '1 người chơi · chuột, cảm ứng hoặc bàn phím',
       solName: 'Solitaire',
-      solDesc: 'Bài pasiens Klondike cổ điển. Kéo thả các lá bài và xếp đủ bốn chất từ át đến K.',
-      solMeta: '1 người chơi · chuột hoặc cảm ứng',
+      solDesc: 'Trò xếp bài Klondike cổ điển. Kéo thả các lá bài và xếp đủ bốn chất từ át đến K.',
+      solMeta: '1 người chơi · chuột, cảm ứng hoặc bàn phím',
       prsiName: 'Prší',
       prsiDesc: 'Hết bài trước hai máy. Đánh cùng chất hoặc số; con 7 cộng thêm bài.',
-      prsiMeta: '1 người chơi với máy · chuột hoặc cảm ứng',
+      prsiMeta: '1 người chơi với máy · chuột, cảm ứng hoặc bàn phím',
       hadiName: 'Rắn săn mồi',
       hadiDesc: 'Thu thập hàng hóa trên kệ. Mỗi món giúp rắn dài thêm. Đừng đâm vào tường hay chính mình.',
       hadiMeta: '1 người chơi · phím mũi tên, WASD hoặc vuốt',

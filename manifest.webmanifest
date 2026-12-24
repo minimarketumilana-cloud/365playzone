@@ -1,7 +1,7 @@
 {
   "name": "365PlayZone – hry zdarma",
   "short_name": "365PlayZone",
-  "description": "Hry zdarma v prohlížeči: Sudoku dne, Solitaire a Had. Hrajte hned nebo si je nainstalujte.",
+  "description": "Hry zdarma v prohlížeči: Sudoku, Dáma, Pexeso, Solitaire, Prší a Had. Hrajte hned, i bez internetu.",
   "lang": "cs",
   "start_url": "./index.html",
   "scope": "./",
